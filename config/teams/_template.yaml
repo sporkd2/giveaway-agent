@@ -1,0 +1,24 @@
+# Copy this file to config/teams/<yourteam>.yaml and set TEAM=<yourteam> in .env.
+# Fill in your team's giveaway pages. No code changes are needed.
+
+display_name: "Your Team Name"
+
+website:
+  enabled: true
+  urls:
+    - "https://www.example.com/your-team/promotions"
+  keywords:
+    - giveaway
+    - sweepstakes
+    - enter to win
+
+social:
+  twitter:
+    enabled: false
+    handle: "YourTeamHandle"
+  instagram:
+    enabled: false
+    handle: "yourteamhandle"
+  facebook:
+    enabled: false
+    page: "yourteampage"

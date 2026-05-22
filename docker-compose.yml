@@ -1,0 +1,20 @@
+services:
+  giveaway-agent:
+    build: .
+    image: giveaway-agent:latest
+    container_name: giveaway-agent
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # TEAM selects config/teams/<TEAM>.yaml. Override in .env.
+      TEAM: ${TEAM:-cardinals}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      POLL_INTERVAL_MINUTES: ${POLL_INTERVAL_MINUTES:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data

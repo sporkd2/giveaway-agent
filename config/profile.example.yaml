@@ -1,0 +1,25 @@
+# Copy to config/profile.yaml (git-ignored). This is the data the agent uses to
+# fill giveaway entry forms. Add whatever fields giveaways tend to ask for.
+# Anything the agent can't confidently map will be asked over Telegram and, once
+# you answer, remembered for next time.
+
+first_name: "Jane"
+last_name: "Doe"
+email: "jane.doe@example.com"
+phone: "+1 555 123 4567"
+
+address_line1: "123 Main St"
+address_line2: ""
+city: "St. Louis"
+state: "MO"
+postal_code: "63101"
+country: "United States"
+
+date_of_birth: "1990-01-01"   # used for age-gate fields; format may be adapted per form
+
+# Free-form notes the brain may use for misc fields (favorite player, etc.).
+notes: ""
+
+# Defaults for common yes/no style fields.
+opt_in_marketing: false
+agree_to_rules: true

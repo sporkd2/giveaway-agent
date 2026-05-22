@@ -1,0 +1,33 @@
+# St. Louis Cardinals giveaway-agent team config.
+# This is the only file your friend needs to copy + edit for a different team
+# (see _template.yaml).
+
+display_name: "St. Louis Cardinals"
+
+# Pages the website adapter fetches each poll. List the team's promotions /
+# giveaways / sweepstakes landing pages. Add as many as you like.
+website:
+  enabled: true
+  urls:
+    - "https://www.mlb.com/cardinals/tickets/promotions"
+    - "https://www.mlb.com/cardinals/tickets/specials"
+  # Hints passed to the brain to narrow what counts as a giveaway on these pages.
+  keywords:
+    - giveaway
+    - sweepstakes
+    - enter to win
+    - free
+    - drawing
+
+# Social adapters ship disabled. They are best-effort and ToS-restricted; enable
+# only if you supply credentials (see README). Leaving handles here is harmless.
+social:
+  twitter:
+    enabled: false
+    handle: "Cardinals"
+  instagram:
+    enabled: false
+    handle: "cardinals"
+  facebook:
+    enabled: false
+    page: "stlcardinals"
