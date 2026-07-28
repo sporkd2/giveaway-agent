@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block clock %}comps refresh nightly{% endblock %}
+{% block content %}
+
+<form class="searchbar" method="get" action="/comps">
+  <input type="text" name="q" value="{{ q }}" placeholder="player, year, set, number, grade…">
+  <button class="btn primary">COMPS</button>
+</form>
+
+{% if result %}
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <b>{{ result.card.canonical_title }}</b>
+    {% if result.in_inventory %}<span class="pill held">In inventory · qty {{ result.in_inventory }}</span>{% endif %}
+    {% if result.watched %}<span class="pill watch">★ Watching</span>
+    {% else %}
+    <form method="post" action="/card/{{ result.card.id }}/watch" style="display:inline">
+      <button class="btn ghost" name="on" value="1">★ Watch</button></form>
+    {% endif %}
+    <a class="btn ghost" href="/card/{{ result.card.id }}">detail →</a>
+  </div>
+
+  <div class="statrow">
+    <div class="stat"><div class="k">Market</div>
+      <div class="v">{{ (result.price.market_value_cents if result.price else none) | usd }}</div></div>
+    <div class="stat"><div class="k">Range · window</div>
+      <div class="v">{% if result.price and result.price.low_cents %}{{ result.price.low_cents|usd }}–{{ result.price.high_cents|usd }}{% else %}—{% endif %}</div></div>
+    <div class="stat"><div class="k">Comps used</div>
+      <div class="v">{{ result.price.comp_count if result.price else 0 }}
+        {% if result.price and result.price.stale_days %}<span class="pill pending">stale {{ result.price.stale_days }}d</span>{% endif %}</div></div>
+  </div>
+
+  <div class="section-h">Sold comps · eBay</div>
+  {% for sale in result.sales %}
+  <div class="comp">
+    <div class="t">{% if sale.listing_url %}<a href="{{ sale.listing_url }}" target="_blank" rel="noopener">{{ sale.raw_title }}</a>{% else %}{{ sale.raw_title }}{% endif %}</div>
+    <div class="meta"><span>{{ sale.source }}</span> · <span>{{ sale.sold_date }}</span>
+      {% if sale.best_offer_flag %} · <span class="pill bo">Best Offer</span>{% endif %}
+      {% if sale.bo_price_unreliable %} · <span class="conf low">ask, not sale price</span>{% endif %}
+      {% if sale.is_outlier %} · <span class="conf low">outlier</span>{% endif %}</div>
+    <div class="price"><b {% if sale.is_outlier or sale.bo_price_unreliable %}style="color:var(--ink-faint)"{% endif %}>{{ sale.price_cents | usd }}</b></div>
+  </div>
+  {% else %}
+  <div class="empty">No comps recorded for this card yet — it'll fill in after the next nightly run.</div>
+  {% endfor %}
+{% elif q %}
+  <div class="empty">No tracked card matches “{{ q }}”. <a href="/add">Add it</a> to start tracking its market.</div>
+{% else %}
+  <div class="stale-note">Search any card you track. Cards with fewer than 3 comps in the window show their last known value, dated — never a confident-looking guess.</div>
+{% endif %}
+
+{% endblock %}

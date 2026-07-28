@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block clock %}{{ rules|length }} rules{% endblock %}
+{% block content %}
+
+{% if rules %}
+<div class="tbl-scroll"><table style="min-width:480px;">
+  <thead><tr><th>Card</th><th>Rule</th><th class="num">Threshold</th>
+    <th>Last fired</th><th>On</th></tr></thead>
+  <tbody>
+  {% for r in rules %}
+  <tr>
+    <td><a href="/card/{{ r.card_id }}">{{ r.canonical_title }}</a></td>
+    <td>{{ {'MOVE_PCT':'Overnight move','VALUE_ABOVE':'Value above','VALUE_BELOW':'Value below'}[r.rule_type] }}</td>
+    <td class="num">{% if r.rule_type == 'MOVE_PCT' %}± {{ '%g'|format(r.threshold) }}%
+      {% else %}{{ (r.threshold|int) | usd }}{% endif %}</td>
+    <td class="num">{{ r.last_fired or '—' }}</td>
+    <td>
+      <form method="post" action="/alerts/{{ r.id }}/toggle">
+        <button class="btn {{ 'primary' if r.active else 'ghost' }}"
+                name="active" value="{{ '0' if r.active else '1' }}">
+          {{ 'on' if r.active else 'off' }}</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">No alert rules yet — add one below.</div>
+{% endif %}
+
+<div class="section-h">New rule</div>
+<form class="searchbar" method="post" action="/alerts/add">
+  <select name="card_id" required>
+    <option value="" disabled selected>card…</option>
+    {% for c in cards %}<option value="{{ c.id }}">{{ c.canonical_title }}</option>{% endfor %}
+  </select>
+  <select name="rule_type" required>
+    <option value="MOVE_PCT">Overnight move ±%</option>
+    <option value="VALUE_ABOVE">Value above $</option>
+    <option value="VALUE_BELOW">Value below $</option>
+  </select>
+  <input type="text" name="threshold" placeholder="5 or 750" required style="flex:.4;">
+  <button class="btn primary">ADD</button>
+</form>
+<div class="stale-note">Alerts fire into the morning digest — one Telegram message after the nightly run, never a stream of pings.</div>
+
+{% endblock %}

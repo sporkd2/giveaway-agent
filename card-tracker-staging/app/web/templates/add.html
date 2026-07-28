@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block clock %}guided identification{% endblock %}
+{% block content %}
+
+<div class="section-h" style="margin-top:0;">Start with what you know</div>
+<form class="searchbar" method="post" action="/add/identify">
+  <input type="text" name="description" value="{{ description }}"
+         placeholder="e.g. 2018 prizm luka rookie, shiny background" required>
+  <input type="hidden" name="answers_json" value='{{ answers_json }}'>
+  <button class="btn primary">ID IT</button>
+</form>
+<div class="stale-note">…or paste an eBay title. You don't need to know the parallel — the app narrows it down with questions a non-expert can answer.</div>
+
+{% if result %}
+  {% if result.error %}
+  <div class="failline">Identification failed: {{ result.error }}</div>
+  {% else %}
+
+  {% if result.questions %}
+  <div class="section-h">Quick questions</div>
+  {% for question in result.questions %}
+  <div class="card-box">
+    <p style="margin:0 0 10px; font-size:13px;">{{ question }}</p>
+    <form method="post" action="/add/identify" class="btnrow">
+      <input type="hidden" name="description" value="{{ description }}">
+      <input type="hidden" name="answers_json" value='{{ answers_json }}'>
+      <input class="field" type="text" name="answer" placeholder="your answer…" style="flex:1;">
+      <button class="btn primary">answer</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if result.candidates %}
+  <div class="section-h">{% if result.candidates|length == 1 %}Identified{% else %}Candidates — pick the one that matches{% endif %}</div>
+  {% for c in result.candidates %}
+  <div class="card-box {% if loop.first %}accent{% endif %}">
+    <b>{{ c.parallel }}{% if c.serial %} /{{ c.serial }}{% endif %}</b>
+    <span class="pill {{ {'base':'held','mid':'listed','chase':'watch'}[c.tier] }}">{{ c.tier }} tier</span>
+    <div style="font-size:12.5px; color:var(--ink-soft); margin:4px 0 10px;">{{ c.visual }}</div>
+    <form method="post" action="/add/confirm" class="btnrow">
+      {% for f in ['player','year','brand_set','card_number','parallel','grade'] %}
+      <input type="hidden" name="{{ f }}" value="{{ c[f] }}">
+      {% endfor %}
+      <input type="hidden" name="search_query" value="{{ result.search_query }}">
+      <input class="field" type="number" name="quantity" value="1" min="1" style="flex:none; width:70px;" title="quantity">
+      <input class="field" type="text" name="cost" placeholder="cost $ (blank = watch only)" style="flex:none; width:180px;">
+      <button class="btn primary" name="own" value="1">Add to inventory</button>
+      <button class="btn ghost" name="own" value="0">Watch only</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% endif %}
+{% endif %}
+
+{% endblock %}

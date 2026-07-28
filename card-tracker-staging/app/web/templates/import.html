@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block clock %}{% if rows is not none %}step 2 of 2 · review & confirm{% else %}step 1 of 2 · paste{% endif %}{% endblock %}
+{% block content %}
+
+{% if rows is none %}
+<div class="section-h" style="margin-top:0;">Paste anything — any format works</div>
+<form method="post" action="/import/preview">
+  <textarea name="raw" placeholder="7/12/26, luka prizm base psa10, 812.50, ebay
+2024 prizm caitlin clark #92 raw x4, $65 total, 5/2/26
+jordan 86 fleer psa 8 — bought at card show, 6100, cash" required></textarea>
+  <div class="btnrow" style="margin-top:10px;">
+    <button class="btn primary">Normalize with Claude</button>
+  </div>
+</form>
+<div class="stale-note">Nothing is written until you confirm. Rows Claude isn't sure about are held back, never guessed into your ledger.</div>
+
+{% else %}
+  {% if error %}<div class="failline">{{ error }}</div>{% endif %}
+  {% set ready = rows | selectattr('question', 'none') | list %}
+  <div class="section-h" style="margin-top:0;">Normalized · {{ ready|length }} ready{% if rows|length - ready|length %}, {{ rows|length - ready|length }} needs you{% endif %}</div>
+
+  {% for r in rows %}
+  <div class="card-box">
+    <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+      <b style="font-size:13px;">{{ r.year }} {{ r.brand_set }} #{{ r.card_number }} {{ r.player }}
+        · {{ r.parallel }} · {{ r.grade }}</b>
+      <span class="conf {{ 'hi' if r.confidence >= 0.8 else 'low' }}">{{ (r.confidence * 100)|int }}%</span>
+    </div>
+    <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">
+      qty {{ r.quantity }} · cost {{ r.cost_cents | usd }} · {{ r.acquired_date or 'no date' }} · {{ r.source }}</div>
+    {% if r.question %}
+    <div class="num" style="font-size:11.5px; color:var(--loss); margin-top:6px;">
+      {{ r.question }} — fix and re-import this line, or use <a href="/add">guided ID</a>.</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <form method="post" action="/import/commit" class="btnrow" style="margin-top:14px;">
+    <input type="hidden" name="rows_json" value='{{ rows_json }}'>
+    <button class="btn primary">Import {{ ready|length }} confirmed rows</button>
+    <a class="btn ghost" href="/import">Start over</a>
+  </form>
+{% endif %}
+
+{% endblock %}

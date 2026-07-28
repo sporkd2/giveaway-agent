@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block clock %}{% if sales %}last comp {{ sales[0].sold_date }}{% endif %}{% endblock %}
+{% block content %}
+
+<div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+  <div>
+    <b style="font-size:17px;">{{ card.player }} · {{ card.year }} {{ card.brand_set }}</b>
+    <div class="num" style="color:var(--ink-soft); font-size:12px;">
+      #{{ card.card_number }} · {{ card.parallel }} · {{ card.grade }}</div>
+  </div>
+  <span class="spacer" style="flex:1"></span>
+  <form method="post" action="/card/{{ card.id }}/watch">
+    {% if watched %}
+    <button class="btn ghost" name="on" value="0">★ Unwatch</button>
+    {% else %}
+    <button class="btn primary" name="on" value="1">★ Watch nightly</button>
+    {% endif %}
+  </form>
+</div>
+
+<div style="margin-top:12px; display:flex; align-items:baseline; gap:12px;">
+  <span class="num" style="font-size:28px; font-weight:600;">
+    {{ (price.market_value_cents if price else none) | usd }}</span>
+  {% if price %}
+  <span class="num" style="font-size:11px; color:var(--ink-faint);">
+    trimmed median · {{ price.comp_count }} comps
+    {% if price.stale_days %} · <span class="pill pending">stale {{ price.stale_days }}d — last known value</span>{% endif %}
+  </span>
+  {% endif %}
+</div>
+
+<div class="section-h">Market value over time</div>
+<div class="chart-wrap" data-chart="{{ chart }}"></div>
+
+<div class="section-h">Recent comps · eBay</div>
+{% for sale in sales %}
+<div class="comp">
+  <div class="t">{% if sale.listing_url %}<a href="{{ sale.listing_url }}" target="_blank" rel="noopener">{{ sale.raw_title }}</a>{% else %}{{ sale.raw_title }}{% endif %}</div>
+  <div class="meta"><span>{{ sale.source }}</span> · <span>{{ sale.sold_date }}</span>
+    {% if sale.best_offer_flag %} · <span class="pill bo">Best Offer</span>{% endif %}
+    {% if sale.bo_price_unreliable %} · <span class="conf low">ask, not sale price</span>{% endif %}
+    {% if sale.is_outlier %} · <span class="conf low">outlier</span>{% endif %}</div>
+  <div class="price"><b {% if sale.is_outlier or sale.bo_price_unreliable %}style="color:var(--ink-faint)"{% endif %}>{{ sale.price_cents | usd }}</b></div>
+</div>
+{% else %}
+<div class="empty">No comps yet{% if not watched %} — hit ★ Watch so the nightly run starts gathering{% endif %}.</div>
+{% endfor %}
+
+{% endblock %}

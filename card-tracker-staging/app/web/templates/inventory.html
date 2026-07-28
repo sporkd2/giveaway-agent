@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block clock %}<a class="btn ghost" href="/import" style="padding:4px 10px;">import</a>
+<a class="btn primary" href="/add" style="padding:4px 10px;">+ add card</a>{% endblock %}
+{% block content %}
+
+<div class="chips">
+  {% for key, label in [('all','All'),('held','Held'),('listed','Listed'),('sold','Sold')] %}
+  <a class="chip {% if f==key %}on{% endif %}" href="/inventory?f={{ key }}">{{ label }}</a>
+  {% endfor %}
+  {% if pending_n %}<span class="pill pending">{{ pending_n }} titles pending match</span>{% endif %}
+</div>
+
+{% if items %}
+<div class="tbl-scroll"><table>
+  <thead><tr><th>Card</th><th>Grade</th><th class="num">Qty</th>
+    <th class="num">Cost basis</th><th class="num">Market</th>
+    <th class="num">Unreal. P/L</th><th class="num">30d</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+  {% set mv = i.price.market_value_cents if i.price else none %}
+  <tr>
+    <td><a href="/card/{{ i.row.card_id }}"><b>{{ i.row.player }}</b></a>
+      <span class="num" style="color:var(--ink-faint)"> · {{ i.row.year }} {{ i.row.brand_set }} #{{ i.row.card_number }}{% if i.row.parallel != 'Base' %} {{ i.row.parallel }}{% endif %}</span></td>
+    <td class="num">{{ i.row.grade }}</td>
+    <td class="num">{{ i.row.quantity }}</td>
+    <td class="num">{{ i.row.cost_basis_cents | usd }}</td>
+    <td class="num">
+      {% if i.row.status == 'SOLD' %}{{ i.row.sold_price_cents | usd }}
+        <span style="color:var(--ink-faint)">· {{ i.row.sold_date }}</span>
+      {% elif mv is not none %}{{ (mv * i.row.quantity) | usd }}
+        {% if i.price.stale_days %}<span class="pill pending">stale {{ i.price.stale_days }}d</span>{% endif %}
+      {% else %}<span style="color:var(--ink-faint)">no recent comps</span>{% endif %}</td>
+    <td class="num">
+      {% if i.row.status == 'SOLD' %}
+        {% set pl = i.row.sold_price_cents - i.row.cost_basis_cents %}
+        <span class="{{ 'up-t' if pl >= 0 else 'down-t' }}">{{ pl | usd }}</span>
+      {% elif mv is not none %}
+        {% set pl = mv * i.row.quantity - i.row.cost_basis_cents %}
+        <span class="{{ 'up-t' if pl >= 0 else 'down-t' }}">{{ pl | usd }}</span>
+      {% else %}—{% endif %}</td>
+    <td class="num">{% if i.pct30 is not none %}
+      <span class="{{ 'up-t' if i.pct30 >= 0 else 'down-t' }}">{{ '%+.1f'|format(i.pct30) }}%</span>
+      {% else %}—{% endif %}</td>
+    <td><span class="pill {{ i.row.status|lower }}">{{ i.row.status|capitalize }}</span>
+      {% if i.row.status != 'SOLD' %}
+      <details style="display:inline"><summary style="cursor:pointer; color:var(--ink-faint); font-size:11px;">sell</summary>
+        <form method="post" action="/inventory/{{ i.row.id }}/sold" class="btnrow" style="margin-top:6px;">
+          <input class="field" type="date" name="sold_date" required style="flex:none; width:150px;">
+          <input class="field" type="text" name="price" placeholder="$" required style="flex:none; width:90px;">
+          <button class="btn primary">log sale</button>
+        </form>
+      </details>
+      {% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">Nothing here yet. <a href="/add">Add a card</a> or <a href="/import">import your purchase history</a>.</div>
+{% endif %}
+
+{% if watch_only %}
+<div class="section-h">Watching (not owned)</div>
+<div class="tbl-scroll"><table>
+  <thead><tr><th>Card</th><th class="num">Market</th></tr></thead>
+  <tbody>
+  {% for w in watch_only %}
+  <tr>
+    <td><a href="/card/{{ w.watch.card_id }}">{{ w.card.canonical_title }}</a>
+        <span class="pill watch">★ Watching</span></td>
+    <td class="num">{{ (w.price.market_value_cents if w.price else none) | usd }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+
+{% endblock %}

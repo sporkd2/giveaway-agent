@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block clock %}token budget {{ '{:,}'.format(budget) }}/night{% endblock %}
+{% block content %}
+
+<div style="display:flex; align-items:center; gap:12px;">
+  <div class="section-h" style="margin:0;">Nightly runs</div>
+  <span class="spacer" style="flex:1"></span>
+  <form method="post" action="/ingest/run">
+    <button class="btn ghost">run now</button>
+  </form>
+</div>
+
+{% if runs %}
+<div class="tbl-scroll" style="margin-top:10px;"><table>
+  <thead><tr><th>Started</th><th>Status</th><th class="num">Comps</th>
+    <th class="num">LLM calls</th><th class="num">Tokens</th><th>Errors</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td class="num">{{ r.started_at[:16] }}</td>
+    <td><span class="pill {{ 'held' if r.status == 'OK' else 'pending' }}"
+        {% if r.status in ('FAILED','PARTIAL') %}style="color:var(--loss); border-color:var(--loss)"{% endif %}>{{ r.status }}</span></td>
+    <td class="num">{{ r.comps_added }}</td>
+    <td class="num">{{ r.llm_calls }}</td>
+    <td class="num">{{ '{:,}'.format(r.llm_tokens) }}</td>
+    <td style="max-width:280px; overflow:hidden; text-overflow:ellipsis;">{{ r.errors or '—' }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<div class="empty">No runs yet — “run now” to try one, or wait for the quiet window.</div>
+{% endif %}
+
+{% if pending_n %}
+<div class="stale-note">{{ pending_n }} scraped titles are pending match (cache miss or budget deferral) — they'll be matched next run.</div>
+{% endif %}
+
+<div class="section-h">Review queue · low-confidence matches</div>
+{% for o in queue %}
+<div class="card-box">
+  <p style="margin:0 0 4px; font-size:13px;">
+    Is this <b class="num">{{ o.canonical_title or 'a card in your catalog' }}</b>?</p>
+  <div class="comp" style="border:none; padding:0 0 10px;">
+    <div class="t">{{ o.raw_title }}</div>
+    <div class="meta"><span>{{ o.source }}</span> · <span>{{ o.price_cents | usd }}</span>
+      · <span class="conf low">{{ ((o.match_confidence or 0) * 100)|int }}% conf</span></div>
+  </div>
+  <form method="post" action="/review/{{ o.id }}" class="btnrow">
+    <input type="hidden" name="card_id" value="{{ o.card_id or '' }}">
+    <button class="btn primary" name="action" value="confirm">Confirm match</button>
+    <select name="card_id" class="field" style="flex:none; width:260px;" onchange="this.form.card_id.value=this.value">
+      <option value="">…or pick another card</option>
+      {% for c in cards %}<option value="{{ c.id }}">{{ c.canonical_title }}</option>{% endfor %}
+    </select>
+    <button class="btn ghost" name="action" value="reject">Not a match</button>
+  </form>
+</div>
+{% else %}
+<div class="empty">Review queue is empty — nothing needs you. 👌</div>
+{% endfor %}
+
+{% endblock %}

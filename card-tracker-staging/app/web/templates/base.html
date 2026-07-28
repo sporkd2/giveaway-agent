@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Card Tracker{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="chrome">
+  <a class="wordmark" href="/">CARD<span>·</span>DECK</a>
+  <span class="spacer"></span>
+  <span class="clock">{% block clock %}{% endblock %}</span>
+</header>
+<nav class="tabs">
+  <a class="tab {% if active=='dashboard' %}active{% endif %}" href="/">Portfolio</a>
+  <a class="tab {% if active=='inventory' %}active{% endif %}" href="/inventory">Inventory</a>
+  <a class="tab {% if active=='comps' %}active{% endif %}" href="/comps">Comps</a>
+  <a class="tab {% if active=='alerts' %}active{% endif %}" href="/alerts">Alerts</a>
+  <a class="tab {% if active=='ingest' %}active{% endif %}" href="/ingest">Ingest</a>
+</nav>
+<main>
+{% block content %}{% endblock %}
+</main>
+<script>
+function drawChart(el, data) {
+  data = data.filter(function (v) { return v !== null; });
+  if (data.length < 2) { el.innerHTML = '<div class="empty">not enough history yet — charts appear after a few nightly runs</div>'; return; }
+  var W=600,H=180,padT=12,padB=10,padX=6;
+  var min=Math.min.apply(null,data), max=Math.max.apply(null,data), span=(max-min)||1;
+  var x=function(i){return padX+i*(W-2*padX)/(data.length-1);};
+  var y=function(v){return padT+(1-(v-min)/span)*(H-padT-padB);};
+  var pts=data.map(function(v,i){return x(i).toFixed(1)+','+y(v).toFixed(1);});
+  var grid='';
+  for(var g=0;g<=3;g++){var gy=(padT+g*(H-padT-padB)/3).toFixed(1);
+    grid+='<line x1="0" x2="'+W+'" y1="'+gy+'" y2="'+gy+'" stroke="var(--grid)"/>';}
+  el.innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'
+    +'<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">'
+    +'<stop offset="0" stop-color="var(--brass)" stop-opacity=".22"/>'
+    +'<stop offset="1" stop-color="var(--brass)" stop-opacity="0"/></linearGradient></defs>'
+    +grid
+    +'<path d="M'+x(0).toFixed(1)+','+(H-padB)+' L'+pts.join(' L')+' L'+x(data.length-1).toFixed(1)+','+(H-padB)+' Z" fill="url(#gr)"/>'
+    +'<path d="M'+pts.join(' L')+'" fill="none" stroke="var(--brass)" stroke-width="2" stroke-linejoin="round"/>'
+    +'<circle cx="'+x(data.length-1).toFixed(1)+'" cy="'+y(data[data.length-1]).toFixed(1)+'" r="3.5" fill="var(--brass)"/>'
+    +'</svg>';
+}
+document.querySelectorAll('[data-chart]').forEach(function(el){
+  drawChart(el, JSON.parse(el.getAttribute('data-chart')));
+});
+</script>
+</body>
+</html>
