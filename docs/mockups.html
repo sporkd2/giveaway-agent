@@ -230,6 +230,31 @@
   .conf.low { color: var(--loss); background: var(--loss-bg); }
   .conf.hi  { color: var(--gain); background: var(--gain-bg); }
 
+  /* ---------- v1 additions: states, filters, import, alerts ---------- */
+  .pill.sold { color: var(--paper); background: var(--ink-soft); border: 1px solid var(--ink-soft); }
+  .pill.watch { color: var(--brass); background: transparent; border: 1px dashed rgba(181,137,47,.55); }
+  .pill.pending { color: var(--brass); background: rgba(181,137,47,.10); border: 1px dotted rgba(181,137,47,.5); }
+  .chips { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip { font-family: var(--mono); font-size: 11px; padding: 4px 11px; border-radius: 20px;
+          border: 1px solid var(--line); color: var(--ink-faint); }
+  .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .drop { border: 1.5px dashed var(--line-strong); border-radius: 10px; padding: 13px;
+          text-align: center; color: var(--ink-faint); font-size: 12px; font-family: var(--mono);
+          margin-bottom: 14px; }
+  .csv { font-family: var(--mono); font-size: 11.5px; background: var(--panel-2);
+         border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto;
+         white-space: pre; color: var(--ink-soft); line-height: 1.8; }
+  .sw { width: 30px; height: 17px; border-radius: 10px; background: var(--gain); position: relative; display: inline-block; vertical-align: middle; }
+  .sw::after { content: ""; position: absolute; width: 13px; height: 13px; border-radius: 50%;
+               background: #fff; top: 2px; right: 2px; }
+  .sw.off { background: var(--line-strong); }
+  .sw.off::after { left: 2px; right: auto; }
+  .failline { font-family: var(--mono); font-size: 11.5px; color: var(--loss); background: var(--loss-bg);
+              border-radius: 8px; padding: 7px 11px; margin: 10px 0 0; }
+  .stale-note { font-family: var(--mono); font-size: 11px; color: var(--ink-faint);
+                background: var(--panel-2); border: 1px dashed var(--line-strong); border-radius: 8px;
+                padding: 8px 11px; margin-top: 12px; }
+
   .foot { max-width: 1160px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--line);
           font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
@@ -241,9 +266,9 @@
 
 <div class="board">
   <header class="masthead">
-    <p class="kicker">Card Tracker · UI mockups v0 · for review</p>
+    <p class="kicker">Card Tracker · UI mockups v1 · final draft</p>
     <h1>A collector's terminal — your inventory, priced every night.</h1>
-    <p>Five screens for the local app in <b>docs/CARD_TRACKER_DESIGN.md</b>: the portfolio dashboard, a single-card view with its comps (the 130point half), a guided add-a-card flow that identifies the exact parallel for you, the inventory ledger, and the overnight ingest run with its review queue. Numbers and cards below are illustrative. Toggle your system light/dark theme — both are designed.</p>
+    <p>Eight screens covering every v1 flow in <b>docs/CARD_TRACKER_DESIGN.md</b>: dashboard, comp lookup (the 130point half), card detail, alert rules, the guided add-a-card flow, the inventory ledger, CSV import with Claude's normalization preview, and the overnight ingest run with its review queue. All market data is eBay-only, matching the locked v1 scope; degraded states (scrape failure, pending matches, stale values) are shown where they live. Numbers are illustrative. Toggle your system light/dark theme — both are designed.</p>
     <div class="legend">
       <span><span class="swatch" style="background:var(--brass)"></span><b>Brass</b> brand / index</span>
       <span><span class="swatch" style="background:var(--gain)"></span><b>Green</b> gains &amp; matches</span>
@@ -285,7 +310,7 @@
           <div class="statrow">
             <div class="stat"><div class="k">Cost basis</div><div class="v">$13,110</div></div>
             <div class="stat"><div class="k">Unrealized P/L</div><div class="v up-t">+$5,632 <small>+43%</small></div></div>
-            <div class="stat"><div class="k">My Index</div><div class="v">142.8 <small class="up-t">+0.9</small></div></div>
+            <div class="stat"><div class="k">Comps last night</div><div class="v">168 <small class="down-t">· 7 review</small></div></div>
           </div>
 
           <div class="section-h">Overnight movers</div>
@@ -308,9 +333,66 @@
       </div>
     </section>
 
-    <!-- ============ SCREEN 2: CARD DETAIL ============ -->
+    <!-- ============ SCREEN 2: COMPS LOOKUP ============ -->
     <section class="screen">
-      <div class="screen-tag"><span class="n">02</span> Card detail <span class="desc">— price history + comps</span></div>
+      <div class="screen-tag"><span class="n">02</span> Comps lookup <span class="desc">— the 130point half; search any card, own it or not</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">comps refresh nightly</span>
+        </div>
+        <div class="tabs">
+          <span class="tab">Portfolio</span>
+          <span class="tab">Inventory</span>
+          <span class="tab active">Comps</span>
+          <span class="tab">Alerts</span>
+          <span class="tab">Ingest</span>
+        </div>
+        <div class="app-body">
+          <div class="searchbar">
+            <div class="field"><span style="color:var(--ink-faint)">⌕</span><span class="ph">ohtani 2018 topps chrome 150 psa 9</span></div>
+            <span class="go">COMPS</span>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+            <b style="font-size:14.5px;">Shohei Ohtani · 2018 Topps Chrome #150 RC · Base · PSA 9</b>
+            <span class="pill held">In inventory · qty 3</span>
+            <span class="pill watch">★ Watching</span>
+          </div>
+
+          <div class="statrow" style="margin-top:12px;">
+            <div class="stat"><div class="k">Market</div><div class="v">$228</div></div>
+            <div class="stat"><div class="k">Range · 90d</div><div class="v">$205–260</div></div>
+            <div class="stat"><div class="k">Comps · 90d</div><div class="v">11</div></div>
+          </div>
+
+          <div class="section-h">Sold comps <span style="color:var(--ink-faint)">· eBay</span></div>
+          <div class="comp">
+            <div class="t">2018 Topps Chrome Shohei Ohtani RC #150 PSA 9 MINT Angels</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 26</span> · <span class="pill bo">Best Offer</span></div>
+            <div class="price"><span class="was">$260</span> <b>$231</b></div>
+          </div>
+          <div class="comp">
+            <div class="t">Shohei Ohtani 2018 Topps Chrome Rookie #150 PSA 9</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 24</span> · <span>auction</span></div>
+            <div class="price"><b>$224</b></div>
+          </div>
+          <div class="comp">
+            <div class="t">PSA 9 Shohei Ohtani 2018 Topps Chrome #150 RC — SHIPS FREE</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 20</span> · <span>fixed price</span></div>
+            <div class="price"><b>$228</b></div>
+          </div>
+
+          <div class="stale-note">Cards with fewer than 3 comps in 90 days show their <b>last known value, dated</b> — e.g. "≈ $95 · as of Jul 12 · stale 16d" — never a confident-looking guess.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 3: CARD DETAIL ============ -->
+    <section class="screen">
+      <div class="screen-tag"><span class="n">03</span> Card detail <span class="desc">— price history + comps</span></div>
       <div class="app">
         <div class="chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
@@ -323,12 +405,12 @@
             <div class="thumb" style="width:58px; height:80px;"></div>
             <div style="flex:1; min-width:0;">
               <div style="font-weight:660; font-size:17px; letter-spacing:-.01em;">Luka Dončić · 2018 Panini Prizm</div>
-              <div class="num" style="color:var(--ink-soft); font-size:12px; margin-top:3px;">RC #280 · Base · PSA 10 · pop 8,412</div>
+              <div class="num" style="color:var(--ink-soft); font-size:12px; margin-top:3px;">RC #280 · Base · PSA 10 · <span class="pill watch">★ Watching</span></div>
               <div style="margin-top:10px; display:flex; align-items:baseline; gap:10px;">
                 <span class="num" style="font-size:26px; font-weight:600;">$1,240</span>
                 <span class="chg up"><span class="caret">▲</span> 5.1%</span>
               </div>
-              <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:2px;">market value · trimmed median, last 9 sold</div>
+              <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:2px;">market value · trimmed median · 9 comps / 90d</div>
             </div>
           </div>
 
@@ -340,7 +422,7 @@
           </div>
           <div class="chart-wrap" data-chart="card"></div>
 
-          <div class="section-h">Recent comps <span style="color:var(--ink-faint)">· eBay + PWCC</span></div>
+          <div class="section-h">Recent comps <span style="color:var(--ink-faint)">· eBay</span></div>
           <div class="comp">
             <div class="t">2018 Prizm Luka Doncic RC #280 PSA 10 Gem Mint</div>
             <div class="meta"><span>eBay</span> · <span>Jul 26</span> · <span class="pill bo">Best Offer</span></div>
@@ -348,7 +430,7 @@
           </div>
           <div class="comp">
             <div class="t">PSA 10 Luka Doncic 2018-19 Panini Prizm #280 Rookie</div>
-            <div class="meta"><span>PWCC</span> · <span>Jul 22</span></div>
+            <div class="meta"><span>eBay</span> · <span>Jul 22</span> · <span>auction</span></div>
             <div class="price"><b>$1,210</b></div>
           </div>
           <div class="comp">
@@ -365,9 +447,69 @@
       </div>
     </section>
 
-    <!-- ============ SCREEN 2b: ADD A CARD (GUIDED ID) ============ -->
+    <!-- ============ SCREEN 4: ALERTS ============ -->
+    <section class="screen">
+      <div class="screen-tag"><span class="n">04</span> Alerts <span class="desc">— rules that feed the morning digest</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">4 rules · 3 active</span>
+        </div>
+        <div class="tabs">
+          <span class="tab">Portfolio</span>
+          <span class="tab">Inventory</span>
+          <span class="tab">Comps</span>
+          <span class="tab active">Alerts</span>
+          <span class="tab">Ingest</span>
+        </div>
+        <div class="app-body">
+          <div class="tbl-scroll">
+            <table style="min-width:480px;">
+              <thead>
+                <tr><th>Card</th><th>Rule</th><th class="num">Threshold</th><th>Last fired</th><th>On</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Luka Dončić</b> <small class="num" style="color:var(--ink-faint)">Prizm #280 PSA 10</small></td>
+                  <td>Overnight move</td><td class="num">± 5%</td>
+                  <td class="num up-t">today 06:02</td><td><span class="sw"></span></td>
+                </tr>
+                <tr>
+                  <td><b>V. Wembanyama</b> <small class="num" style="color:var(--ink-faint)">Prizm #136 PSA 10</small></td>
+                  <td>Value above</td><td class="num">$750</td>
+                  <td class="num" style="color:var(--ink-faint)">—</td><td><span class="sw"></span></td>
+                </tr>
+                <tr>
+                  <td><b>S. Ohtani</b> <small class="num" style="color:var(--ink-faint)">Chrome #150 PSA 9</small></td>
+                  <td>Value below</td><td class="num">$200</td>
+                  <td class="num">Jul 11</td><td><span class="sw"></span></td>
+                </tr>
+                <tr>
+                  <td><b>M. Jordan</b> <small class="num" style="color:var(--ink-faint)">Fleer #57 PSA 8</small></td>
+                  <td>Overnight move</td><td class="num">± 3%</td>
+                  <td class="num" style="color:var(--ink-faint)">—</td><td><span class="sw off"></span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section-h">New rule</div>
+          <div class="searchbar" style="margin-bottom:0;">
+            <div class="field" style="flex:1.4;"><span class="ph">Caitlin Clark · Prizm #92 Raw</span><span style="color:var(--ink-faint); margin-left:auto;">▾</span></div>
+            <div class="field"><span class="ph">Value above</span><span style="color:var(--ink-faint); margin-left:auto;">▾</span></div>
+            <div class="field" style="flex:.5;"><span class="ph">$150</span></div>
+            <span class="go">ADD</span>
+          </div>
+          <div class="stale-note" style="margin-top:14px;">Alerts fire into the <b>morning digest</b> — one Telegram message after the nightly run, never a stream of pings.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 5: ADD A CARD (GUIDED ID) ============ -->
     <section class="screen wide">
-      <div class="screen-tag"><span class="n">03</span> Add a card <span class="desc">— guided identification; you don't need to know the parallel, the app narrows it down</span></div>
+      <div class="screen-tag"><span class="n">05</span> Add a card <span class="desc">— guided identification; you don't need to know the parallel, the app narrows it down</span></div>
       <div class="app">
         <div class="chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
@@ -384,7 +526,8 @@
                 <div class="field"><span style="color:var(--ink-faint)">⌕</span><span class="ph">2018 prizm luka rookie, shiny background</span></div>
                 <span class="go">ID IT</span>
               </div>
-              <div class="num" style="font-size:11px; color:var(--ink-faint); margin:-6px 0 14px;">…or paste an eBay title, or drop a photo of the card</div>
+              <div class="num" style="font-size:11px; color:var(--ink-faint); margin:-6px 0 12px;">…or paste an eBay title</div>
+              <div class="drop">⇪ &nbsp;Drop a photo of the card — the surest way to pin down a parallel</div>
 
               <div class="review-card" style="margin-top:0;">
                 <p class="q" style="margin-bottom:4px;">Got it — <b>2018 Panini Prizm #280 Luka Dončić RC</b>. That card has <b>14 parallels</b>. Two quick questions:</p>
@@ -412,7 +555,7 @@
                   <div style="flex:1; min-width:0;">
                     <b style="font-size:14px;">Silver Prizm</b>
                     <div style="font-size:12px; color:var(--ink-soft);">Whole card shimmers rainbow when tilted. No serial. The classic "chase" version.</div>
-                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">market ≈ <b class="num" style="color:var(--ink)">$4,900</b> in PSA 10</div>
+                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">chase tier · typically <b style="color:var(--ink)">3–6× base</b> · not tracked yet</div>
                   </div>
                   <span class="btn primary">This one</span>
                 </div>
@@ -424,14 +567,14 @@
                   <div style="flex:1; min-width:0;">
                     <b style="font-size:14px;">Base</b>
                     <div style="font-size:12px; color:var(--ink-soft);">Glossy chrome front but no rainbow shimmer across the whole card. Most common version.</div>
-                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">market ≈ <b class="num" style="color:var(--ink)">$1,240</b> in PSA 10</div>
+                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">market ≈ <b class="num" style="color:var(--ink)">$1,240</b> in PSA 10 · already tracked</div>
                   </div>
                   <span class="btn ghost">This one</span>
                 </div>
               </div>
 
               <div class="review-card" style="background:transparent; border-style:dashed;">
-                <p class="q" style="margin:0; color:var(--ink-soft); font-size:12.5px;">💡 Sanity check: if you paid around <b class="num">$60</b> raw, it's almost certainly the <b>Base</b> — Silvers rarely sell under <b class="num">$800</b> raw. Picking wrong tracks the wrong market, so when in doubt, add a photo.</p>
+                <p class="q" style="margin:0; color:var(--ink-soft); font-size:12.5px;">💡 Sanity check: if you paid around <b class="num">$60</b> raw, it's almost certainly the <b>Base</b> — chase parallels rarely sell that low. Picking wrong tracks the wrong market, so when in doubt, add the photo.</p>
               </div>
 
               <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:12px;">On confirm, the canonical name + nightly search queries are generated for you:<br><span style="color:var(--ink)">2018 Panini Prizm #280 Luka Dončić RC · Silver Prizm · PSA 10</span></div>
@@ -444,15 +587,23 @@
 
     <!-- ============ SCREEN 3: INVENTORY ============ -->
     <section class="screen wide">
-      <div class="screen-tag"><span class="n">04</span> Inventory <span class="desc">— your holdings ledger, cost basis vs market</span></div>
+      <div class="screen-tag"><span class="n">06</span> Inventory <span class="desc">— holdings + watchlist ledger, cost basis vs market</span></div>
       <div class="app">
         <div class="chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
           <span class="wordmark">CARD<span>·</span>DECK</span>
           <span class="spacer"></span>
-          <span class="clock">41 items · 3 listed · import CSV ▾</span>
+          <span class="clock">import CSV ▾</span>
+          <span class="go" style="padding:5px 11px; font-size:11px; border-radius:7px;">+ ADD CARD</span>
         </div>
         <div class="app-body">
+          <div class="chips">
+            <span class="chip on">All · 44</span>
+            <span class="chip">Held · 38</span>
+            <span class="chip">Listed · 2</span>
+            <span class="chip">Sold · 1</span>
+            <span class="chip">★ Watching · 3</span>
+          </div>
           <div class="tbl-scroll">
             <table>
               <thead>
@@ -494,16 +645,23 @@
                 <tr>
                   <td><div class="cardcell"><span class="thumb"></span><span><b>Ja Morant</b> <small>· 2019 Prizm #249</small></span></div></td>
                   <td class="num">PSA 10</td><td class="num">1</td>
-                  <td class="num">$410</td><td class="num">$305</td>
-                  <td class="num down-t">−$105</td><td class="num down-t">−7.8%</td>
-                  <td><span class="pill listed">Listed</span></td>
+                  <td class="num">$410</td><td class="num">$305 <small style="color:var(--ink-faint)">· Jul 24</small></td>
+                  <td class="num down-t">−$105</td><td class="num" style="color:var(--ink-faint)">—</td>
+                  <td><span class="pill sold">Sold</span></td>
                 </tr>
                 <tr>
                   <td><div class="cardcell"><span class="thumb"></span><span><b>Caitlin Clark</b> <small>· 2024 Prizm WNBA #92</small></span></div></td>
                   <td class="num">Raw</td><td class="num">4</td>
                   <td class="num">$260</td><td class="num">$430</td>
                   <td class="num up-t">+$170</td><td class="num up-t">+22.5%</td>
-                  <td><span class="pill held">Held</span></td>
+                  <td><span class="pill held">Held</span> <span class="pill pending">2 pending</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Nikola Jokić</b> <small>· 2015 Prizm #335</small></span></div></td>
+                  <td class="num">PSA 10</td><td class="num" style="color:var(--ink-faint)">—</td>
+                  <td class="num" style="color:var(--ink-faint)">—</td><td class="num">$1,850</td>
+                  <td class="num" style="color:var(--ink-faint)">—</td><td class="num up-t">+2.2%</td>
+                  <td><span class="pill watch">★ Watching</span></td>
                 </tr>
               </tbody>
             </table>
@@ -512,9 +670,72 @@
       </div>
     </section>
 
-    <!-- ============ SCREEN 4: OVERNIGHT INGEST ============ -->
+    <!-- ============ SCREEN 7: CSV IMPORT ============ -->
     <section class="screen wide">
-      <div class="screen-tag"><span class="n">05</span> Overnight ingest <span class="desc">— the nightly run &amp; low-confidence review queue</span></div>
+      <div class="screen-tag"><span class="n">07</span> Import <span class="desc">— paste anything; Claude normalizes, you confirm before it touches the ledger</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">step 2 of 2 · review &amp; confirm</span>
+        </div>
+        <div class="app-body">
+          <div style="display:grid; gap:24px;" class="ingest-grid">
+
+            <div>
+              <div class="section-h" style="margin-top:0;">What you pasted <span style="color:var(--ink-faint)">· any format works</span></div>
+              <div class="csv">7/12/26, luka prizm base psa10, 812.50, ebay
+2024 prizm caitlin clark #92 raw x4, $65 total, 5/2/26
+jordan 86 fleer psa 8 — bought at card show, 6100, cash
+wemby silver?? psa 10, 520, 3/26</div>
+              <div class="stale-note">Nothing is written until you confirm. Rows Claude isn't sure about are held back, never guessed into your ledger.</div>
+            </div>
+
+            <div>
+              <div class="section-h" style="margin-top:0;">Normalized · 3 ready, 1 needs you</div>
+
+              <div class="review-card" style="margin-top:0;">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+                  <b style="font-size:13px;">2018 Panini Prizm #280 Luka Dončić RC · Base · PSA 10</b>
+                  <span class="conf hi">98%</span>
+                </div>
+                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">qty 1 · cost $812.50 · Jul 12 2026 · eBay</div>
+              </div>
+              <div class="review-card">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+                  <b style="font-size:13px;">2024 Panini Prizm WNBA #92 Caitlin Clark · Base · Raw</b>
+                  <span class="conf hi">97%</span>
+                </div>
+                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">qty 4 · cost $65.00 total ($16.25 ea) · May 2 2026</div>
+              </div>
+              <div class="review-card">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+                  <b style="font-size:13px;">2023 Panini Prizm #136 V. Wembanyama RC · <span class="down-t">Silver or Base?</span> · PSA 10</b>
+                  <span class="conf low">61%</span>
+                </div>
+                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin:4px 0 10px;">"wemby silver??" — $520 fits Base better than Silver. Which is it?</div>
+                <div class="btnrow">
+                  <span class="btn primary">Base</span>
+                  <span class="btn ghost">Silver</span>
+                  <span class="btn ghost">Open guided ID</span>
+                </div>
+              </div>
+
+              <div class="btnrow" style="margin-top:14px;">
+                <span class="btn primary">Import 3 confirmed rows</span>
+                <span class="btn ghost">Cancel</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 8: OVERNIGHT INGEST ============ -->
+    <section class="screen wide">
+      <div class="screen-tag"><span class="n">08</span> Overnight ingest <span class="desc">— the nightly run, its budget, &amp; the low-confidence review queue</span></div>
       <div class="app">
         <div class="chrome">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
@@ -526,19 +747,20 @@
           <div style="display:grid; gap:24px;" class="ingest-grid">
 
             <div>
-              <div class="runline"><span class="led"></span> RUN #218 · started 01:00 · 41 cards queued</div>
+              <div class="runline"><span class="led"></span> RUN #218 · started 01:00 · 44 cards queued</div>
               <div class="steps">
                 <div class="step"><span class="ic done">✓</span><span class="lbl">Pull active listings <small>eBay Browse API</small></span><span class="val">312 asks</span></div>
                 <div class="step"><span class="ic done">✓</span><span class="lbl">Scrape sold comps <small>eBay sold · Playwright</small></span><span class="val">184 sales</span></div>
-                <div class="step"><span class="ic run">◐</span><span class="lbl">Match to catalog <small>Claude · Haiku, batch</small></span><span class="val">471 / 496</span></div>
+                <div class="step"><span class="ic run">◐</span><span class="lbl">Match to catalog <small>Claude · Haiku · ~25 titles per call</small></span><span class="val">471 / 496 titles</span></div>
                 <div class="step"><span class="ic wait">·</span><span class="lbl">Roll up market value + portfolio <small>trimmed median</small></span><span class="val">queued</span></div>
                 <div class="step"><span class="ic wait">·</span><span class="lbl">Evaluate alerts → morning digest <small>Telegram</small></span><span class="val">queued</span></div>
               </div>
               <div class="statrow" style="margin-top:18px;">
-                <div class="stat"><div class="k">LLM calls</div><div class="v">471 <small style="color:var(--ink-faint)">/ 800 cap</small></div></div>
+                <div class="stat"><div class="k">Tokens · 19 calls</div><div class="v">96k <small style="color:var(--ink-faint)">/ 300k</small></div></div>
                 <div class="stat"><div class="k">Comps added</div><div class="v">168</div></div>
                 <div class="stat"><div class="k">Need review</div><div class="v down-t">7</div></div>
               </div>
+              <div class="failline">✗ RUN #217 (Jul 26) — sold scrape blocked; values carried forward, marked stale 1d. Told you in the digest.</div>
             </div>
 
             <div>
@@ -561,7 +783,7 @@
                 <p class="q">New card not in your catalog — add it?</p>
                 <div class="comp" style="border:none; padding:0 0 10px;">
                   <div class="t">2023 Prizm Wembanyama #136 SILVER PSA 10 Spurs RC</div>
-                  <div class="meta"><span>PWCC</span> · <span>$1,150</span> · <span class="conf low">new</span></div>
+                  <div class="meta"><span>eBay</span> · <span>$1,150</span> · <span class="conf low">new</span></div>
                 </div>
                 <div class="btnrow">
                   <span class="btn primary">Add to catalog</span>
@@ -579,7 +801,7 @@
 
   <div class="foot">
     <span>Card·Deck — working name. Local, single-user, personal.</span>
-    <span>Illustrative data · design v0 · see CARD_TRACKER_DESIGN.md §7 for what ships in v1</span>
+    <span>Illustrative data · mockups v1 final · CARD_TRACKER_DESIGN.md §7 = what ships, §9 = build order</span>
   </div>
 </div>
 
