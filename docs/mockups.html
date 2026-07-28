@@ -9,7 +9,6 @@
     --line:         #E3DED4;
     --line-strong:  #D3CCBE;
     --brass:        #B5892F;   /* brand accent — restrained */
-    --brass-soft:   #C8A24B;
     --gain:         #1F8F58;
     --gain-bg:      rgba(31,143,88,0.10);
     --loss:         #C64A34;
@@ -31,7 +30,6 @@
       --line:        #262A36;
       --line-strong: #333846;
       --brass:       #D8B15A;
-      --brass-soft:  #C8A24B;
       --gain:        #45C083;
       --gain-bg:     rgba(69,192,131,0.12);
       --loss:        #E8705A;
@@ -42,13 +40,13 @@
   }
   :root[data-theme="light"] {
     --paper:#FAF8F4; --panel:#FFFFFF; --panel-2:#F3F0EA; --ink:#1B1C22; --ink-soft:#565A66;
-    --ink-faint:#8A8E9A; --line:#E3DED4; --line-strong:#D3CCBE; --brass:#B5892F; --brass-soft:#C8A24B;
+    --ink-faint:#8A8E9A; --line:#E3DED4; --line-strong:#D3CCBE; --brass:#B5892F;
     --gain:#1F8F58; --gain-bg:rgba(31,143,88,0.10); --loss:#C64A34; --loss-bg:rgba(198,74,52,0.10);
     --grid:rgba(27,28,34,0.06); --shadow:0 1px 2px rgba(20,20,30,.05),0 8px 30px rgba(20,20,30,.07);
   }
   :root[data-theme="dark"] {
     --paper:#0F1116; --panel:#171922; --panel-2:#1F222D; --ink:#ECEDF1; --ink-soft:#A7ABB8;
-    --ink-faint:#6E7382; --line:#262A36; --line-strong:#333846; --brass:#D8B15A; --brass-soft:#C8A24B;
+    --ink-faint:#6E7382; --line:#262A36; --line-strong:#333846; --brass:#D8B15A;
     --gain:#45C083; --gain-bg:rgba(69,192,131,0.12); --loss:#E8705A; --loss-bg:rgba(232,112,90,0.12);
     --grid:rgba(255,255,255,0.06); --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 34px rgba(0,0,0,.45);
   }
@@ -142,8 +140,8 @@
                color: var(--ink-faint); margin: 22px 0 10px; }
 
   /* movers list */
-  .mover { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
-  .mover:first-child { border-top: none; }
+  .mover { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .mover + .mover { border-top: 1px solid var(--line); }
   .thumb { width: 34px; height: 46px; border-radius: 4px; flex: none;
            background: linear-gradient(150deg, var(--panel-2), var(--line-strong));
            border: 1px solid var(--line-strong); position: relative; overflow: hidden; }
@@ -194,8 +192,8 @@
   .searchbar .go { padding: 9px 16px; border-radius: 9px; background: var(--brass); color: #1a1305;
     font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; }
 
-  .comp { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
-  .comp:first-of-type { border-top: none; }
+  .comp { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 11px 0; }
+  .comp + .comp { border-top: 1px solid var(--line); }
   .comp .t { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .comp .meta { grid-column: 1; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); display: flex; gap: 10px; align-items: center; }
   .comp .price { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-family: var(--mono); }
@@ -254,6 +252,9 @@
   .stale-note { font-family: var(--mono); font-size: 11px; color: var(--ink-faint);
                 background: var(--panel-2); border: 1px dashed var(--line-strong); border-radius: 8px;
                 padding: 8px 11px; margin-top: 12px; }
+
+  .ingest-grid { display: grid; gap: 24px; }
+  @media (min-width: 780px) { .ingest-grid { grid-template-columns: 1fr 1fr; } }
 
   .foot { max-width: 1160px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--line);
           font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -518,7 +519,7 @@
           <span class="clock">step 2 of 3 · identifying</span>
         </div>
         <div class="app-body" style="display:grid; gap:24px;" >
-          <div style="display:grid; gap:24px;" class="ingest-grid">
+          <div class="ingest-grid">
 
             <div>
               <div class="section-h" style="margin-top:0;">Start with what you know</div>
@@ -585,7 +586,7 @@
       </div>
     </section>
 
-    <!-- ============ SCREEN 3: INVENTORY ============ -->
+    <!-- ============ SCREEN 6: INVENTORY ============ -->
     <section class="screen wide">
       <div class="screen-tag"><span class="n">06</span> Inventory <span class="desc">— holdings + watchlist ledger, cost basis vs market</span></div>
       <div class="app">
@@ -681,12 +682,12 @@
           <span class="clock">step 2 of 2 · review &amp; confirm</span>
         </div>
         <div class="app-body">
-          <div style="display:grid; gap:24px;" class="ingest-grid">
+          <div class="ingest-grid">
 
             <div>
               <div class="section-h" style="margin-top:0;">What you pasted <span style="color:var(--ink-faint)">· any format works</span></div>
               <div class="csv">7/12/26, luka prizm base psa10, 812.50, ebay
-2024 prizm caitlin clark #92 raw x4, $65 total, 5/2/26
+2024 prizm caitlin clark #92 raw x4, $260 total, 5/2/26
 jordan 86 fleer psa 8 — bought at card show, 6100, cash
 wemby silver?? psa 10, 520, 3/26</div>
               <div class="stale-note">Nothing is written until you confirm. Rows Claude isn't sure about are held back, never guessed into your ledger.</div>
@@ -707,7 +708,14 @@ wemby silver?? psa 10, 520, 3/26</div>
                   <b style="font-size:13px;">2024 Panini Prizm WNBA #92 Caitlin Clark · Base · Raw</b>
                   <span class="conf hi">97%</span>
                 </div>
-                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">qty 4 · cost $65.00 total ($16.25 ea) · May 2 2026</div>
+                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">qty 4 · cost $260.00 total ($65.00 ea) · May 2 2026</div>
+              </div>
+              <div class="review-card">
+                <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
+                  <b style="font-size:13px;">1986 Fleer #57 Michael Jordan · Base · PSA 8</b>
+                  <span class="conf hi">96%</span>
+                </div>
+                <div class="num" style="font-size:11.5px; color:var(--ink-soft); margin-top:4px;">qty 1 · cost $6,100.00 · card show (cash) · Mar 2026</div>
               </div>
               <div class="review-card">
                 <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline;">
@@ -744,7 +752,7 @@ wemby silver?? psa 10, 520, 3/26</div>
           <span class="clock">quiet window 01:00–06:00</span>
         </div>
         <div class="app-body" style="display:grid; gap:24px; grid-template-columns:1fr;">
-          <div style="display:grid; gap:24px;" class="ingest-grid">
+          <div class="ingest-grid">
 
             <div>
               <div class="runline"><span class="led"></span> RUN #218 · started 01:00 · 44 cards queued</div>
@@ -805,10 +813,6 @@ wemby silver?? psa 10, 520, 3/26</div>
   </div>
 </div>
 
-<style>
-  @media (min-width: 780px) { .ingest-grid { grid-template-columns: 1fr 1fr !important; } }
-</style>
-
 <script>
   (function () {
     // series: monthly-ish daily-rolled values, illustrative
@@ -823,12 +827,10 @@ wemby silver?? psa 10, 520, 3/26</div>
       var n = data.length;
       var x = function (i) { return padL + i * (W - padL - padR) / (n - 1); };
       var y = function (v) { return padT + (1 - (v - min) / span) * (H - padT - padB); };
-      var up = data[n-1] >= data[0];
-      var line = 'var(--brass)';
       var pts = data.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
       var area = 'M' + x(0).toFixed(1) + ',' + (H - padB) + ' L' + pts.join(' L') + ' L' + x(n-1).toFixed(1) + ',' + (H - padB) + ' Z';
       var poly = 'M' + pts.join(' L');
-      var gid = 'g' + Math.floor(y(min));
+      var gid = 'g-' + el.getAttribute('data-chart');
       // gridlines
       var grid = '';
       for (var g = 0; g <= 3; g++) {
@@ -851,7 +853,7 @@ wemby silver?? psa 10, 520, 3/26</div>
         + '<stop offset="1" stop-color="var(--brass)" stop-opacity="0"/></linearGradient></defs>'
         + grid
         + '<path d="'+area+'" fill="url(#'+gid+')"/>'
-        + '<path d="'+poly+'" fill="none" stroke="'+line+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+        + '<path d="'+poly+'" fill="none" stroke="var(--brass)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
         + '<circle cx="'+lastX+'" cy="'+lastY+'" r="3.5" fill="var(--brass)"/>'
         + '<circle cx="'+lastX+'" cy="'+lastY+'" r="7" fill="var(--brass)" opacity="0.18"/>'
         + xl

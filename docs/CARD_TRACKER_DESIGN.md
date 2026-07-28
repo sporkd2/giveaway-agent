@@ -57,7 +57,7 @@ Two existing tools frame the target:
 **Principles this forces:**
 - **Manual/CSV import is the backbone, not a fallback.** It's the only 100%-reliable, ToS-clean
   source of *your* cost basis and true sales. The schema lets a card live entirely on imported
-  data with zero scraping, and the import flow is a first-class screen (mockup 06).
+  data with zero scraping, and the import flow is a first-class screen (mockup 07).
 - Where we have neither sold nor active data, a card shows **"no recent comps"** — never a fake number.
 - Scraping posture: tiny personal volume, nightly cadence, aggressive caching, screenshots kept as
   evidence, data never resold. One advantage we have that datacenter scrapers don't: the NAS sits
@@ -94,15 +94,22 @@ Claude is the **brain for messy text**, batched overnight; it is not in the inte
    never silently trusted.
 2. **Comp cleanup.** Dedupe relists; flag lots, reprints, customs as outliers.
 3. **Import normalization.** Messy CSV/pasted order history → clean inventory rows, previewed
-   before commit (mockup 06).
+   before commit (mockup 07).
 4. **Morning digest** (optional): a short natural-language summary of overnight movers.
 
 **Plumbing (decided):** headless Claude Code on your Pro/Max subscription —
 `claude setup-token` once on a desktop → token (`sk-ant-oat01-…`, ~1 yr) → NAS `.env` as
 `CLAUDE_CODE_OAUTH_TOKEN` → `brain.py` runs `claude -p "<prompt>" --model haiku --output-format json`.
-Officially supported for cron/Docker use. `brain.py`'s interface stays SDK-shaped so swapping to an
-API key later is a one-module change (Anthropic paused, but may revive, a separate metered pool for
-headless use).
+`brain.py`'s interface stays SDK-shaped so swapping to an API key later is a one-module change.
+
+> ⚠️ **Policy caveat (added after review):** the mechanism works, but calling it "officially
+> supported" was too strong. Anthropic's consumer terms (updated Feb 2026) restrict subscription
+> OAuth tokens to use with Claude Code / Claude.ai themselves, and reporting suggests enforcement
+> against third-party-tool usage is active. An app *scheduling* headless `claude -p` sits in
+> disputed territory even though it invokes the real Claude Code CLI. **Verify the current policy
+> before relying on M2 nightly runs**; if subscription auth is disallowed or blocked, the swap to
+> an Anthropic API key (usage-billed) is that one-module change. (Separately: Anthropic paused,
+> but may revive, a separate metered pool for headless use.)
 
 **Quota budgeting (corrected after review):**
 - Assume the nightly batch shares **both** limits with your daytime use: the 5-hour rolling window
@@ -126,7 +133,7 @@ You shouldn't need to be a parallels expert. A single card number can exist as B
 Red /299, Blue /199, Gold /10, Black 1/1, plus retail exclusives — and the wrong parallel tracks
 the wrong market by 100x.
 
-**Adding a card is a guided conversation, not a form** (mockup 04):
+**Adding a card is a guided conversation, not a form** (mockup 05):
 
 1. **Start from whatever you have** — a photo, a pasted eBay title, or "2018 prizm luka rookie."
 2. **Claude narrows it down** with *visual* questions a non-expert can answer ("Is the background
@@ -134,7 +141,7 @@ the wrong market by 100x.
 3. **Disambiguation screen** shows remaining candidates side by side with plain-English
    descriptions and **rough value tiers** so a wrong pick is visibly wrong. Value tiers come from
    `set_knowledge` (relative tier + serial info) and, for cards already tracked, last rollup
-   values; for unknown cards v1 shows tier language ("chase parallel — typically 5–20x base")
+   values; for unknown cards v1 shows tier language ("chase tier — typically 3–6× base")
    rather than fake dollar figures. A synchronous one-shot comp lookup is a **v2** upgrade here.
 4. **Canonical naming + nightly search queries are generated, not typed** — written to `cards`
    and `watchlist.search_query`.
@@ -256,7 +263,7 @@ cards(
   grade,               -- 'RAW', 'PSA 10', 'BGS 9.5', ...
   sport, rookie_flag, image_url,
   canonical_title,     -- derived, never hand-typed
-  UNIQUE(player, year, brand_set, card_number, parallel, grade)  -- matcher is get-or-create
+  UNIQUE(player, year, brand_set, card_number, parallel, variation, grade)  -- matcher is get-or-create
 )
 
 -- STAGING + match cache + review queue, all in one (new in v3)
@@ -271,7 +278,8 @@ raw_observations(
   match_confidence,
   status,                        -- PENDING | MATCHED | NEEDS_REVIEW | REJECTED
   reviewed_by_user,
-  UNIQUE(source, source_item_id) -- nightly re-runs are no-ops, not duplicates
+  UNIQUE(source, source_item_id, kind) -- re-runs are no-ops; kind is in the key so an
+                                     -- item seen ACTIVE can still record its later SOLD
 )
 -- Gather writes here first; a crash between Gather and Match loses nothing.
 -- Also the match cache: normalized-title hash → card_id memo lives on these rows,
@@ -331,8 +339,9 @@ ingest_runs(id, started_at, finished_at, cards_processed, comps_added,
 For card *C* on date *D* (computed in the nightly rollup, never live):
 
 1. Take `sales` rows for *C*: `is_outlier = 0`, `bo_price_unreliable = 0`, `currency = 'USD'`,
-   match confidence ≥ 0.8 **or** user-confirmed, `sold_date` in `[D−90d, D]`, newest first,
-   **max 10**.
+   `sold_date` in `[D−90d, D]`, newest first, **max 10**. (The confidence filter — ≥ 0.8 or
+   user-confirmed — is enforced upstream at promotion, §6 step 4: only such observations ever
+   become `sales` rows, so the formula needs no confidence column here.)
 2. If **≥ 5** comps: drop the single highest and lowest (trim), median the rest.
    If **3–4** comps: plain median.
 3. If **< 3** comps: carry forward the last computed value with `stale_days` incrementing;
@@ -398,6 +407,7 @@ rollups.
 | eBay bot detection blocks the scraper | Residential NAS IP, nightly-only, sequential, randomized timing; ladder step B/C |
 | Scraper breaks on markup changes | Isolated module; fails loudly into digest + dashboard banner |
 | Subscription limits change (5-hr/weekly/metered pool) | Token-budgeted nightly cap; `PENDING` carryover; `brain.py` one-module swap to API key |
+| Subscription-token policy disallows app-scheduled headless use (§3 caveat) | Same one-module swap to an API key; check policy before M2 |
 | OAuth token expiry (~1 yr) | Digest warns on auth failures |
 | Duplicate/corrupt data from re-runs | UNIQUE keys + staging + PK-overwrite rollups (§5) — idempotent by construction |
 
