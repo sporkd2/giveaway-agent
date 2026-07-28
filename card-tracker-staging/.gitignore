@@ -1,7 +1,0 @@
-.env
-config/profile.yaml
-data/
-__pycache__/
-*.pyc
-.venv/
-node_modules/
