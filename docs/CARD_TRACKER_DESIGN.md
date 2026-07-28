@@ -4,7 +4,14 @@
 > ingest market data overnight (during "quiet hours" when you're not using your Claude sub).
 > Single-machine, self-hosted, personal use. **Rough draft — meant to be argued with.**
 
-Status: DRAFT for discussion · Owner: you · Date: 2026-07-28
+Status: DRAFT v2 · Owner: you · Date: 2026-07-28
+
+**Decisions locked (v2):**
+1. **Sold comps via Playwright scraping** (no paid API wrapper) — personal-scale, nightly, cached.
+2. **eBay-only for v1** — other marketplaces are a later phase.
+3. **Claude via your subscription**, not API credits — headless Claude Code
+   (`claude -p`) authenticated with a long-lived `claude setup-token` OAuth token. See §3.
+4. **Deploy target: Synology NAS**, single Docker container — same story as giveaway-agent. See §4b.
 
 ---
 
@@ -57,8 +64,10 @@ This is the crux, so it's up front.
 - **Active (Browse API) + scraped sold** together give a market value estimate. Where we have neither,
   a card just shows "no recent comps" rather than a fake number.
 
-**Open question ①:** Are you OK relying on Playwright scraping for sold comps, or would you rather pay
-for a RapidAPI sold-listings wrapper (cleaner, ~$10–30/mo, no scraping)? This is the biggest fork.
+**✅ Decided:** Playwright scraping for sold comps; eBay-only for v1. Mitigations stand: tiny
+personal volume, nightly cadence, aggressive caching, screenshots kept as evidence, data never resold.
+The scraper is one isolated module (`sources/ebay_sold.py`) so if it breaks or we change our mind,
+nothing else moves.
 
 ---
 
@@ -80,13 +89,30 @@ in the interactive hot path. Its jobs, all batched overnight:
 in a **quiet-hours window (e.g. 01:00–06:00 local)** means it consumes your Claude budget when you're
 not using it interactively, and it never blocks the UI — the UI only ever reads pre-computed rows.
 
-> Note on "Claude sub": the **Claude.ai subscription** (Pro/Max) and the **Anthropic API** (pay-per-token,
-> what `app/brain.py` uses) are billed separately — a subscription doesn't grant API credits. This app,
-> like giveaway-agent, needs an **`ANTHROPIC_API_KEY`**. "When not using my sub" still holds as intent
-> (run it while you're idle), but let's confirm which budget we're spending. **Open question ②.**
+**✅ Decided — Claude runs on your subscription via headless Claude Code.** Unlike giveaway-agent
+(which uses the Anthropic API with an `ANTHROPIC_API_KEY`), this app spends your Pro/Max subscription
+quota. The supported plumbing:
 
-**Cost control knobs:** cheap model (Haiku) for matching, expensive only for ambiguous cases;
-hard nightly cap on number of LLM calls; cache every match so a title is never re-matched.
+1. On any machine with a browser, run **`claude setup-token`** once → long-lived OAuth token
+   (`sk-ant-oat01-…`, valid ~1 year).
+2. Put it in the NAS container's `.env` as **`CLAUDE_CODE_OAUTH_TOKEN`**.
+3. `brain.py` shells out to **`claude -p "<prompt>" --model haiku --output-format json`** instead of
+   calling the Anthropic SDK. Headless/non-interactive use is officially supported on subscriptions,
+   including from cron/Docker.
+
+Implications the design must respect:
+- **Same quota as your interactive use** — which is exactly why the quiet-hours window matters: the
+  batch runs at 01:00–06:00 when it can't collide with you. Subscription limits are a 5-hour rolling
+  token window (Pro also currently has no weekly cap), so a nightly batch that fits in one window is
+  the right shape.
+- **Batch hard, call rarely.** Titles are matched **~25 per prompt**, not one per call — a night's
+  ~500 raw listings ≈ ~20 Haiku calls. With per-title caching, steady-state nights are far smaller.
+- **Hard nightly cap** on calls + graceful degradation: if the quota window is exhausted, unmatched
+  titles just wait for tomorrow night; the UI shows them as "pending match," never blocks.
+- **Billing-model risk:** Anthropic briefly announced (then paused, June 2026) moving headless/SDK
+  usage to a separate metered credit pool. The `brain.py` interface stays SDK-shaped so we can swap
+  `claude -p` → Anthropic API key later by changing one module, not the pipeline.
+- Cheap model (Haiku) for matching; escalate to Sonnet only for the ambiguous leftovers.
 
 ### 3b. Card identification assistant (interactive — the one daytime Claude use)
 
@@ -109,7 +135,9 @@ So **adding a card is a guided conversation, not a form**:
    title (`2018 Panini Prizm #280 Luka Dončić RC — Silver Prizm — PSA 10`) and the search
    queries used for nightly ingest. You never hand-author either.
 
-This is the one place Claude runs interactively (small, single calls) rather than overnight.
+This is the one place Claude runs interactively (small, single calls) rather than overnight —
+same headless `claude -p` plumbing, and a handful of daytime calls is negligible against the
+subscription window.
 The same identification logic doubles as the overnight matcher's brain — one skill, two entry
 points. A local `set_knowledge` table caches per-set parallel checklists (seeded by Claude,
 corrected by you) so repeat adds from the same set get cheaper and don't re-ask.
@@ -157,7 +185,8 @@ app/
   config.py          # env + yaml (exists)
   store.py           # SQLite access (exists — extend schema)
   models.py          # dataclasses (exists — extend)
-  brain.py           # Claude: match / dedupe / normalize (exists — repurpose)
+  brain.py           # Claude via headless `claude -p` subprocess: match / dedupe / normalize
+                     #   (interface stays SDK-shaped so API-key mode is a one-module swap)
   sources/
     ebay_browse.py   # active listings via Browse API
     ebay_sold.py     # sold comps via Playwright scrape
@@ -176,12 +205,43 @@ data/
 ```
 
 ### Tech choices
-- **Python + SQLite + APScheduler + Playwright + Anthropic SDK** — identical to giveaway-agent, so
-  one Docker image, one deploy story, minimal new deps.
+- **Python + SQLite + APScheduler + Playwright** — identical to giveaway-agent, so one Docker
+  image, one deploy story, minimal new deps. The image additionally installs Node + the
+  **Claude Code CLI** (`npm i -g @anthropic-ai/claude-code`) for the subscription-auth brain.
 - **Web UI: FastAPI + server-rendered HTML + Alpine.js + a small chart lib** (uPlot/Chart.js).
   Keeps it a single container with no separate frontend build. (Alternative: a Vite/React SPA if you
   want it fancier — heavier. **Open question ③.**)
 - **Charts:** daily granularity, so lightweight client-side charting is plenty.
+
+### 4b. Synology deployment (the target)
+
+Same recipe as giveaway-agent, plus a web port:
+
+```yaml
+# docker-compose.yml (sketch)
+services:
+  card-tracker:
+    build: .
+    restart: unless-stopped
+    env_file: .env            # CLAUDE_CODE_OAUTH_TOKEN, EBAY_APP_ID, QUIET_WINDOW, TZ
+    ports:
+      - "8130:8130"           # web UI → http://<nas-ip>:8130 (LAN only)
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data      # SQLite + scrape screenshots persist here
+```
+
+- **Folder:** `/volume1/docker/card-tracker`, deployed via Container Manager → Project (or SSH
+  `docker compose up -d --build`) — identical workflow to the giveaway agent you already run.
+- **Auth setup is a one-time desktop step:** run `claude setup-token` on your PC/Mac (needs a
+  browser for OAuth), paste the resulting token into the NAS `.env`. Token lasts ~1 year; renewing
+  it is the same two minutes. The container itself never needs a browser for auth.
+- **UI is LAN-only by default** — no auth story needed for v1. If you ever want it off-network,
+  use Synology's built-in reverse proxy + your existing remote-access setup; not our problem in v1.
+- **Timezone matters:** set `TZ` so the 01:00–06:00 quiet window is *your* night, and so it
+  doesn't collide with your interactive Claude use in the evening.
+- **Resource note:** Playwright/Chromium is the heavy part (~1 GB RAM while scraping). Fine on a
+  Plus-series NAS; the scraper runs sequentially, one card at a time, to keep the footprint flat.
 
 ---
 
@@ -292,21 +352,32 @@ Everything the UI shows is produced here. The UI never scrapes or calls Claude l
 
 ---
 
-## 8. Risks & open questions (bring these to the discussion)
+## 8. Risks & open questions
 
-1. **Sold-comp source:** Playwright scraping (free, gray-area, brittle) vs paid RapidAPI wrapper
-   (clean, ~$10–30/mo). ← biggest fork.
-2. **Which budget** funds the Claude matching — confirm it's the Anthropic **API** (subscription ≠ API credits).
-3. **UI stack:** single-container FastAPI + HTML/Alpine (simple) vs React SPA (nicer, heavier).
-4. **Market-value formula:** trimmed median / window length / min comp count before we show a number.
-5. **Scope of coverage v1:** eBay-only to start? Grades tracked separately (yes, proposed)?
-6. **Legal comfort:** personal-use nightly scraping — acceptable to you, or keep strictly to Browse API
-   + manual import and skip scraped sold entirely?
+**Decided in v2:**
+- ~~Sold-comp source~~ → **Playwright scraping**, isolated in one module.
+- ~~Which budget~~ → **Subscription** via headless Claude Code + `claude setup-token`.
+- ~~Scope v1~~ → **eBay-only**; grades tracked separately.
+- ~~Legal comfort~~ → accepted at personal scale with the §2 mitigations.
+
+**Still open:**
+1. **UI stack:** single-container FastAPI + HTML/Alpine (proposed) vs React SPA (nicer, heavier).
+2. **Market-value formula:** trimmed median of last N sold / 90-day window / min comp count — tune
+   after we see real data.
+
+**Standing risks:**
+- **Scraper brittleness:** eBay markup changes will break `ebay_sold.py` periodically. Mitigation:
+  it fails loudly into the morning digest ("sold scrape failed, 0 comps last night") rather than
+  silently flatlining charts.
+- **Subscription billing shift:** Anthropic may still move headless usage to a metered pool
+  (paused June 2026 plan). Mitigation: `brain.py` is one-module swappable to an API key.
+- **Token expiry (~1 yr):** renewal is manual; the digest warns when auth starts failing.
 
 ## 9. What I'd build first (recommendation)
-A thin vertical slice: SQLite schema + manual inventory + **one** watchlisted card ingested nightly
-(active via Browse API, sold via scrape), Claude matching, a per-card chart, and a portfolio total.
-That proves every layer end-to-end before we widen sources. ~The same shape as giveaway-agent, plus a
-read-only web UI.
+A thin vertical slice, on the NAS from day one: SQLite schema + manual inventory + **one**
+watchlisted card ingested nightly (active via Browse API, sold via scrape), headless-Claude matching
+on your subscription token, a per-card chart, and a portfolio total. That proves every layer —
+including the Synology deploy and the quiet-window quota behavior — end-to-end before we widen
+coverage.
 
 See **`docs/mockups.html`** for the UI mockups (also published as a shareable artifact for review).
