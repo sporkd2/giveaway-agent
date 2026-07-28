@@ -1,0 +1,643 @@
+<style>
+  :root {
+    --paper:        #FAF8F4;
+    --panel:        #FFFFFF;
+    --panel-2:      #F3F0EA;
+    --ink:          #1B1C22;
+    --ink-soft:     #565A66;
+    --ink-faint:    #8A8E9A;
+    --line:         #E3DED4;
+    --line-strong:  #D3CCBE;
+    --brass:        #B5892F;   /* brand accent — restrained */
+    --brass-soft:   #C8A24B;
+    --gain:         #1F8F58;
+    --gain-bg:      rgba(31,143,88,0.10);
+    --loss:         #C64A34;
+    --loss-bg:      rgba(198,74,52,0.10);
+    --grid:         rgba(27,28,34,0.06);
+    --shadow:       0 1px 2px rgba(20,20,30,.05), 0 8px 30px rgba(20,20,30,.07);
+
+    --mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, "Cascadia Mono", "Roboto Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:       #0F1116;
+      --panel:       #171922;
+      --panel-2:     #1F222D;
+      --ink:         #ECEDF1;
+      --ink-soft:    #A7ABB8;
+      --ink-faint:   #6E7382;
+      --line:        #262A36;
+      --line-strong: #333846;
+      --brass:       #D8B15A;
+      --brass-soft:  #C8A24B;
+      --gain:        #45C083;
+      --gain-bg:     rgba(69,192,131,0.12);
+      --loss:        #E8705A;
+      --loss-bg:     rgba(232,112,90,0.12);
+      --grid:        rgba(255,255,255,0.06);
+      --shadow:      0 1px 2px rgba(0,0,0,.4), 0 10px 34px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="light"] {
+    --paper:#FAF8F4; --panel:#FFFFFF; --panel-2:#F3F0EA; --ink:#1B1C22; --ink-soft:#565A66;
+    --ink-faint:#8A8E9A; --line:#E3DED4; --line-strong:#D3CCBE; --brass:#B5892F; --brass-soft:#C8A24B;
+    --gain:#1F8F58; --gain-bg:rgba(31,143,88,0.10); --loss:#C64A34; --loss-bg:rgba(198,74,52,0.10);
+    --grid:rgba(27,28,34,0.06); --shadow:0 1px 2px rgba(20,20,30,.05),0 8px 30px rgba(20,20,30,.07);
+  }
+  :root[data-theme="dark"] {
+    --paper:#0F1116; --panel:#171922; --panel-2:#1F222D; --ink:#ECEDF1; --ink-soft:#A7ABB8;
+    --ink-faint:#6E7382; --line:#262A36; --line-strong:#333846; --brass:#D8B15A; --brass-soft:#C8A24B;
+    --gain:#45C083; --gain-bg:rgba(69,192,131,0.12); --loss:#E8705A; --loss-bg:rgba(232,112,90,0.12);
+    --grid:rgba(255,255,255,0.06); --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 34px rgba(0,0,0,.45);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .board {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+    padding: clamp(20px, 4vw, 56px);
+    min-height: 100vh;
+  }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- board header ---------- */
+  .masthead { max-width: 1160px; margin: 0 auto 40px; }
+  .kicker {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--brass); margin: 0 0 14px;
+  }
+  .masthead h1 {
+    font-size: clamp(28px, 4.4vw, 46px); line-height: 1.04; margin: 0 0 14px;
+    letter-spacing: -0.02em; text-wrap: balance; font-weight: 680;
+  }
+  .masthead p { margin: 0; max-width: 62ch; color: var(--ink-soft); font-size: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px;
+            font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+
+  /* ---------- layout of screens ---------- */
+  .screens { max-width: 1160px; margin: 0 auto; display: grid; gap: 30px; }
+  @media (min-width: 900px) { .screens { grid-template-columns: 1fr 1fr; } }
+  .screen { display: flex; flex-direction: column; gap: 12px; }
+  .screen.wide { grid-column: 1 / -1; }
+  .screen-tag {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--ink-faint); display: flex; align-items: baseline; gap: 10px;
+  }
+  .screen-tag .n { color: var(--brass); }
+  .screen-tag .desc { text-transform: none; letter-spacing: 0; color: var(--ink-faint); font-family: var(--sans); }
+
+  /* ---------- the app frame ---------- */
+  .app {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .chrome {
+    display: flex; align-items: center; gap: 10px; padding: 11px 16px;
+    border-bottom: 1px solid var(--line); background: var(--panel-2);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+  .wordmark {
+    margin-left: 6px; font-family: var(--mono); font-weight: 600; font-size: 12.5px;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
+  }
+  .wordmark span { color: var(--brass); }
+  .chrome .spacer { flex: 1; }
+  .chrome .clock { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+  .app-body { padding: 18px; }
+
+  /* nav tabs inside app */
+  .tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--line);
+          background: var(--panel); overflow-x: auto; }
+  .tab { font-family: var(--mono); font-size: 12px; padding: 11px 12px; color: var(--ink-faint);
+         white-space: nowrap; border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--ink); border-bottom-color: var(--brass); }
+
+  /* ---------- dashboard bits ---------- */
+  .hero-value { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .hero-value .label { font-family: var(--mono); font-size: 11px; letter-spacing: .14em;
+                       text-transform: uppercase; color: var(--ink-faint); margin-bottom: 6px; }
+  .hero-value .big { font-family: var(--mono); font-size: clamp(30px, 5.4vw, 42px); font-weight: 600;
+                     letter-spacing: -0.01em; line-height: 1; }
+  .chg { font-family: var(--mono); font-size: 13px; font-weight: 600; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  .chg.up { color: var(--gain); background: var(--gain-bg); }
+  .chg.down { color: var(--loss); background: var(--loss-bg); }
+  .chg .caret { font-size: 10px; }
+
+  .statrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 18px;
+             background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .stat { background: var(--panel); padding: 13px 14px; }
+  .stat .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .stat .v { font-family: var(--mono); font-size: 18px; font-weight: 600; margin-top: 4px; }
+  .stat .v small { font-size: 12px; font-weight: 600; }
+
+  .section-h { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+               color: var(--ink-faint); margin: 22px 0 10px; }
+
+  /* movers list */
+  .mover { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .mover:first-child { border-top: none; }
+  .thumb { width: 34px; height: 46px; border-radius: 4px; flex: none;
+           background: linear-gradient(150deg, var(--panel-2), var(--line-strong));
+           border: 1px solid var(--line-strong); position: relative; overflow: hidden; }
+  .thumb::after { content:""; position:absolute; inset:0; background:
+     linear-gradient(115deg, transparent 40%, rgba(200,162,75,.35) 50%, transparent 60%); }
+  .mover .nm { flex: 1; min-width: 0; }
+  .mover .nm b { font-size: 13px; font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mover .nm span { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+  .mover .px { text-align: right; font-family: var(--mono); }
+  .mover .px b { font-size: 13px; font-weight: 600; }
+  .mover .px .d { font-size: 11px; font-weight: 600; }
+  .up-t { color: var(--gain); } .down-t { color: var(--loss); }
+
+  /* ---------- charts ---------- */
+  .chart-wrap { width: 100%; }
+  svg.chart { width: 100%; height: auto; display: block; }
+  .chart-axis { font-family: var(--mono); font-size: 9.5px; fill: var(--ink-faint); }
+  .range-pills { display: flex; gap: 4px; }
+  .range-pills .rp { font-family: var(--mono); font-size: 11px; padding: 3px 9px; border-radius: 6px;
+                     color: var(--ink-faint); border: 1px solid transparent; }
+  .range-pills .rp.on { color: var(--ink); border-color: var(--line-strong); background: var(--panel-2); }
+
+  /* ---------- tables ---------- */
+  .tbl-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; }
+  th, td { text-align: left; padding: 10px 12px; font-size: 13px; white-space: nowrap; }
+  thead th { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+             color: var(--ink-faint); background: var(--panel-2); border-bottom: 1px solid var(--line); font-weight: 600; }
+  tbody td { border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .cardcell { display: flex; align-items: center; gap: 10px; }
+  .cardcell .thumb { width: 26px; height: 36px; }
+  .cardcell b { font-weight: 600; }
+  .cardcell small { color: var(--ink-faint); font-family: var(--mono); }
+
+  .pill { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .pill.held { color: var(--ink-soft); background: var(--panel-2); border: 1px solid var(--line); }
+  .pill.listed { color: var(--brass); background: rgba(181,137,47,.1); border: 1px solid rgba(181,137,47,.3); }
+  .pill.bo { color: var(--gain); background: var(--gain-bg); }
+
+  /* ---------- comp search / 130point view ---------- */
+  .searchbar { display: flex; gap: 8px; margin-bottom: 14px; }
+  .searchbar .field { flex: 1; display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel-2);
+    font-family: var(--mono); font-size: 13px; color: var(--ink); }
+  .searchbar .field .ph { color: var(--ink); }
+  .searchbar .go { padding: 9px 16px; border-radius: 9px; background: var(--brass); color: #1a1305;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; }
+
+  .comp { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .comp:first-of-type { border-top: none; }
+  .comp .t { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comp .meta { grid-column: 1; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); display: flex; gap: 10px; align-items: center; }
+  .comp .price { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-family: var(--mono); }
+  .comp .price b { font-size: 15px; font-weight: 600; }
+  .comp .price .was { font-size: 11px; color: var(--ink-faint); text-decoration: line-through; }
+
+  /* ---------- ingest / ops ---------- */
+  .runline { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; margin-bottom: 14px; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--gain); box-shadow: 0 0 0 3px var(--gain-bg); }
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center;
+          padding: 10px 0; border-top: 1px solid var(--line); }
+  .step:first-child { border-top: none; }
+  .step .ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+              font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .ic.done { background: var(--gain-bg); color: var(--gain); }
+  .ic.run  { background: rgba(181,137,47,.14); color: var(--brass); }
+  .ic.wait { background: var(--panel-2); color: var(--ink-faint); }
+  .step .lbl { font-size: 13px; }
+  .step .lbl small { display: block; color: var(--ink-faint); font-family: var(--mono); font-size: 11px; }
+  .step .val { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+
+  .review-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 13px; margin-top: 14px; }
+  .review-card .q { font-size: 13px; margin: 0 0 10px; }
+  .review-card .q b { font-family: var(--mono); }
+  .btnrow { display: flex; gap: 8px; }
+  .btn { font-family: var(--mono); font-size: 12px; padding: 7px 13px; border-radius: 8px; font-weight: 600; }
+  .btn.primary { background: var(--brass); color: #1a1305; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-soft); }
+
+  .conf { font-family: var(--mono); font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+  .conf.low { color: var(--loss); background: var(--loss-bg); }
+  .conf.hi  { color: var(--gain); background: var(--gain-bg); }
+
+  .foot { max-width: 1160px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid var(--line);
+          font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .led { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  }
+</style>
+
+<div class="board">
+  <header class="masthead">
+    <p class="kicker">Card Tracker · UI mockups v0 · for review</p>
+    <h1>A collector's terminal — your inventory, priced every night.</h1>
+    <p>Five screens for the local app in <b>docs/CARD_TRACKER_DESIGN.md</b>: the portfolio dashboard, a single-card view with its comps (the 130point half), a guided add-a-card flow that identifies the exact parallel for you, the inventory ledger, and the overnight ingest run with its review queue. Numbers and cards below are illustrative. Toggle your system light/dark theme — both are designed.</p>
+    <div class="legend">
+      <span><span class="swatch" style="background:var(--brass)"></span><b>Brass</b> brand / index</span>
+      <span><span class="swatch" style="background:var(--gain)"></span><b>Green</b> gains &amp; matches</span>
+      <span><span class="swatch" style="background:var(--loss)"></span><b>Red</b> losses &amp; review</span>
+      <span>Mono = live data · Sans = labels</span>
+    </div>
+  </header>
+
+  <div class="screens">
+
+    <!-- ============ SCREEN 1: DASHBOARD ============ -->
+    <section class="screen">
+      <div class="screen-tag"><span class="n">01</span> Dashboard <span class="desc">— portfolio at a glance</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">synced 06:04 · 41 cards</span>
+        </div>
+        <div class="tabs">
+          <span class="tab active">Portfolio</span>
+          <span class="tab">Inventory</span>
+          <span class="tab">Comps</span>
+          <span class="tab">Alerts</span>
+          <span class="tab">Ingest</span>
+        </div>
+        <div class="app-body">
+          <div class="hero-value">
+            <div>
+              <div class="label">Portfolio value</div>
+              <div class="big">$18,742</div>
+            </div>
+            <span class="chg up"><span class="caret">▲</span> $391 · 2.13% overnight</span>
+          </div>
+
+          <div class="chart-wrap" style="margin-top:16px" data-chart="portfolio"></div>
+
+          <div class="statrow">
+            <div class="stat"><div class="k">Cost basis</div><div class="v">$13,110</div></div>
+            <div class="stat"><div class="k">Unrealized P/L</div><div class="v up-t">+$5,632 <small>+43%</small></div></div>
+            <div class="stat"><div class="k">My Index</div><div class="v">142.8 <small class="up-t">+0.9</small></div></div>
+          </div>
+
+          <div class="section-h">Overnight movers</div>
+          <div class="mover">
+            <div class="thumb"></div>
+            <div class="nm"><b>Luka Dončić — 2018 Prizm RC #280</b><span>PSA 10 · qty 2</span></div>
+            <div class="px"><b>$1,240</b><div class="d up-t">▲ 5.1%</div></div>
+          </div>
+          <div class="mover">
+            <div class="thumb"></div>
+            <div class="nm"><b>Victor Wembanyama — 2023 Prizm RC #136</b><span>PSA 10 · qty 1</span></div>
+            <div class="px"><b>$690</b><div class="d up-t">▲ 3.7%</div></div>
+          </div>
+          <div class="mover">
+            <div class="thumb"></div>
+            <div class="nm"><b>Shohei Ohtani — 2018 Topps Chrome RC #150</b><span>PSA 9 · qty 3</span></div>
+            <div class="px"><b>$228</b><div class="d down-t">▼ 2.4%</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 2: CARD DETAIL ============ -->
+    <section class="screen">
+      <div class="screen-tag"><span class="n">02</span> Card detail <span class="desc">— price history + comps</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">last comp 2d ago</span>
+        </div>
+        <div class="app-body">
+          <div style="display:flex; gap:14px; align-items:flex-start;">
+            <div class="thumb" style="width:58px; height:80px;"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:660; font-size:17px; letter-spacing:-.01em;">Luka Dončić · 2018 Panini Prizm</div>
+              <div class="num" style="color:var(--ink-soft); font-size:12px; margin-top:3px;">RC #280 · Base · PSA 10 · pop 8,412</div>
+              <div style="margin-top:10px; display:flex; align-items:baseline; gap:10px;">
+                <span class="num" style="font-size:26px; font-weight:600;">$1,240</span>
+                <span class="chg up"><span class="caret">▲</span> 5.1%</span>
+              </div>
+              <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:2px;">market value · trimmed median, last 9 sold</div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:18px 0 6px;">
+            <span class="section-h" style="margin:0;">Sold history</span>
+            <div class="range-pills">
+              <span class="rp">1M</span><span class="rp">3M</span><span class="rp on">6M</span><span class="rp">1Y</span><span class="rp">ALL</span>
+            </div>
+          </div>
+          <div class="chart-wrap" data-chart="card"></div>
+
+          <div class="section-h">Recent comps <span style="color:var(--ink-faint)">· eBay + PWCC</span></div>
+          <div class="comp">
+            <div class="t">2018 Prizm Luka Doncic RC #280 PSA 10 Gem Mint</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 26</span> · <span class="pill bo">Best Offer</span></div>
+            <div class="price"><span class="was">$1,399</span> <b>$1,255</b></div>
+          </div>
+          <div class="comp">
+            <div class="t">PSA 10 Luka Doncic 2018-19 Panini Prizm #280 Rookie</div>
+            <div class="meta"><span>PWCC</span> · <span>Jul 22</span></div>
+            <div class="price"><b>$1,210</b></div>
+          </div>
+          <div class="comp">
+            <div class="t">Luka Doncic 2018 Prizm #280 PSA 10 Mavericks RC</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 19</span> · <span class="pill bo">Best Offer</span></div>
+            <div class="price"><span class="was">$1,325</span> <b>$1,190</b></div>
+          </div>
+          <div class="comp">
+            <div class="t">2018 Panini Prizm Luka Doncic ROOKIE #280 PSA 10 🔥 lot of 3</div>
+            <div class="meta"><span>eBay</span> · <span>Jul 18</span> · <span class="conf low">outlier · lot</span></div>
+            <div class="price"><b style="color:var(--ink-faint)">$3,300</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 2b: ADD A CARD (GUIDED ID) ============ -->
+    <section class="screen wide">
+      <div class="screen-tag"><span class="n">03</span> Add a card <span class="desc">— guided identification; you don't need to know the parallel, the app narrows it down</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">step 2 of 3 · identifying</span>
+        </div>
+        <div class="app-body" style="display:grid; gap:24px;" >
+          <div style="display:grid; gap:24px;" class="ingest-grid">
+
+            <div>
+              <div class="section-h" style="margin-top:0;">Start with what you know</div>
+              <div class="searchbar">
+                <div class="field"><span style="color:var(--ink-faint)">⌕</span><span class="ph">2018 prizm luka rookie, shiny background</span></div>
+                <span class="go">ID IT</span>
+              </div>
+              <div class="num" style="font-size:11px; color:var(--ink-faint); margin:-6px 0 14px;">…or paste an eBay title, or drop a photo of the card</div>
+
+              <div class="review-card" style="margin-top:0;">
+                <p class="q" style="margin-bottom:4px;">Got it — <b>2018 Panini Prizm #280 Luka Dončić RC</b>. That card has <b>14 parallels</b>. Two quick questions:</p>
+                <p class="q" style="color:var(--ink-soft); margin-bottom:10px;">Is there a serial number stamped on it, like <b>/299</b> or <b>/25</b>?</p>
+                <div class="btnrow" style="margin-bottom:14px;">
+                  <span class="btn ghost">Yes — let me type it</span>
+                  <span class="btn primary">No serial number</span>
+                  <span class="btn ghost">Not sure</span>
+                </div>
+                <p class="q" style="color:var(--ink-soft); margin-bottom:10px;">What does the background look like?</p>
+                <div class="btnrow">
+                  <span class="btn ghost">Plain / matte</span>
+                  <span class="btn primary">Shiny rainbow shimmer</span>
+                  <span class="btn ghost">A solid color (red, blue…)</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-h" style="margin-top:0;">Narrowed to 2 of 14 <span style="color:var(--ink-faint)">· no serial + shiny finish</span></div>
+
+              <div class="review-card" style="margin-top:0; border-color:var(--brass); ">
+                <div style="display:flex; gap:12px; align-items:center;">
+                  <div class="thumb" style="width:46px;height:64px;"></div>
+                  <div style="flex:1; min-width:0;">
+                    <b style="font-size:14px;">Silver Prizm</b>
+                    <div style="font-size:12px; color:var(--ink-soft);">Whole card shimmers rainbow when tilted. No serial. The classic "chase" version.</div>
+                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">market ≈ <b class="num" style="color:var(--ink)">$4,900</b> in PSA 10</div>
+                  </div>
+                  <span class="btn primary">This one</span>
+                </div>
+              </div>
+
+              <div class="review-card">
+                <div style="display:flex; gap:12px; align-items:center;">
+                  <div class="thumb" style="width:46px;height:64px;"></div>
+                  <div style="flex:1; min-width:0;">
+                    <b style="font-size:14px;">Base</b>
+                    <div style="font-size:12px; color:var(--ink-soft);">Glossy chrome front but no rainbow shimmer across the whole card. Most common version.</div>
+                    <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:3px;">market ≈ <b class="num" style="color:var(--ink)">$1,240</b> in PSA 10</div>
+                  </div>
+                  <span class="btn ghost">This one</span>
+                </div>
+              </div>
+
+              <div class="review-card" style="background:transparent; border-style:dashed;">
+                <p class="q" style="margin:0; color:var(--ink-soft); font-size:12.5px;">💡 Sanity check: if you paid around <b class="num">$60</b> raw, it's almost certainly the <b>Base</b> — Silvers rarely sell under <b class="num">$800</b> raw. Picking wrong tracks the wrong market, so when in doubt, add a photo.</p>
+              </div>
+
+              <div class="num" style="font-size:11px; color:var(--ink-faint); margin-top:12px;">On confirm, the canonical name + nightly search queries are generated for you:<br><span style="color:var(--ink)">2018 Panini Prizm #280 Luka Dončić RC · Silver Prizm · PSA 10</span></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 3: INVENTORY ============ -->
+    <section class="screen wide">
+      <div class="screen-tag"><span class="n">04</span> Inventory <span class="desc">— your holdings ledger, cost basis vs market</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">41 items · 3 listed · import CSV ▾</span>
+        </div>
+        <div class="app-body">
+          <div class="tbl-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Card</th><th>Grade</th><th class="num">Qty</th>
+                  <th class="num">Cost basis</th><th class="num">Market</th>
+                  <th class="num">Unreal. P/L</th><th class="num">30d</th><th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Luka Dončić</b> <small>· 2018 Prizm #280</small></span></div></td>
+                  <td class="num">PSA 10</td><td class="num">2</td>
+                  <td class="num">$1,640</td><td class="num">$2,480</td>
+                  <td class="num up-t">+$840</td><td class="num up-t">+9.2%</td>
+                  <td><span class="pill held">Held</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Victor Wembanyama</b> <small>· 2023 Prizm #136</small></span></div></td>
+                  <td class="num">PSA 10</td><td class="num">1</td>
+                  <td class="num">$520</td><td class="num">$690</td>
+                  <td class="num up-t">+$170</td><td class="num up-t">+14.1%</td>
+                  <td><span class="pill listed">Listed</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Michael Jordan</b> <small>· 1986 Fleer #57</small></span></div></td>
+                  <td class="num">PSA 8</td><td class="num">1</td>
+                  <td class="num">$6,100</td><td class="num">$7,950</td>
+                  <td class="num up-t">+$1,850</td><td class="num down-t">−1.3%</td>
+                  <td><span class="pill held">Held</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Shohei Ohtani</b> <small>· 2018 Topps Chrome #150</small></span></div></td>
+                  <td class="num">PSA 9</td><td class="num">3</td>
+                  <td class="num">$540</td><td class="num">$684</td>
+                  <td class="num up-t">+$144</td><td class="num up-t">+4.0%</td>
+                  <td><span class="pill held">Held</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Ja Morant</b> <small>· 2019 Prizm #249</small></span></div></td>
+                  <td class="num">PSA 10</td><td class="num">1</td>
+                  <td class="num">$410</td><td class="num">$305</td>
+                  <td class="num down-t">−$105</td><td class="num down-t">−7.8%</td>
+                  <td><span class="pill listed">Listed</span></td>
+                </tr>
+                <tr>
+                  <td><div class="cardcell"><span class="thumb"></span><span><b>Caitlin Clark</b> <small>· 2024 Prizm WNBA #92</small></span></div></td>
+                  <td class="num">Raw</td><td class="num">4</td>
+                  <td class="num">$260</td><td class="num">$430</td>
+                  <td class="num up-t">+$170</td><td class="num up-t">+22.5%</td>
+                  <td><span class="pill held">Held</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCREEN 4: OVERNIGHT INGEST ============ -->
+    <section class="screen wide">
+      <div class="screen-tag"><span class="n">05</span> Overnight ingest <span class="desc">— the nightly run &amp; low-confidence review queue</span></div>
+      <div class="app">
+        <div class="chrome">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="wordmark">CARD<span>·</span>DECK</span>
+          <span class="spacer"></span>
+          <span class="clock">quiet window 01:00–06:00</span>
+        </div>
+        <div class="app-body" style="display:grid; gap:24px; grid-template-columns:1fr;">
+          <div style="display:grid; gap:24px;" class="ingest-grid">
+
+            <div>
+              <div class="runline"><span class="led"></span> RUN #218 · started 01:00 · 41 cards queued</div>
+              <div class="steps">
+                <div class="step"><span class="ic done">✓</span><span class="lbl">Pull active listings <small>eBay Browse API</small></span><span class="val">312 asks</span></div>
+                <div class="step"><span class="ic done">✓</span><span class="lbl">Scrape sold comps <small>eBay sold · Playwright</small></span><span class="val">184 sales</span></div>
+                <div class="step"><span class="ic run">◐</span><span class="lbl">Match to catalog <small>Claude · Haiku, batch</small></span><span class="val">471 / 496</span></div>
+                <div class="step"><span class="ic wait">·</span><span class="lbl">Roll up market value + portfolio <small>trimmed median</small></span><span class="val">queued</span></div>
+                <div class="step"><span class="ic wait">·</span><span class="lbl">Evaluate alerts → morning digest <small>Telegram</small></span><span class="val">queued</span></div>
+              </div>
+              <div class="statrow" style="margin-top:18px;">
+                <div class="stat"><div class="k">LLM calls</div><div class="v">471 <small style="color:var(--ink-faint)">/ 800 cap</small></div></div>
+                <div class="stat"><div class="k">Comps added</div><div class="v">168</div></div>
+                <div class="stat"><div class="k">Need review</div><div class="v down-t">7</div></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-h" style="margin-top:0;">Review queue <span style="color:var(--ink-faint)">· low-confidence matches</span></div>
+
+              <div class="review-card">
+                <p class="q">Is this <b>Luka Dončić 2018 Prizm Silver #280 (PSA 10)</b>?</p>
+                <div class="comp" style="border:none; padding:0 0 10px;">
+                  <div class="t">2018-19 Prizm Luka Doncic SILVER PRIZM SP #280 PSA 10</div>
+                  <div class="meta"><span>eBay</span> · <span>$4,900</span> · <span class="conf low">54% conf</span></div>
+                </div>
+                <div class="btnrow">
+                  <span class="btn primary">Confirm</span>
+                  <span class="btn ghost">It's the base #280</span>
+                  <span class="btn ghost">Skip</span>
+                </div>
+              </div>
+
+              <div class="review-card">
+                <p class="q">New card not in your catalog — add it?</p>
+                <div class="comp" style="border:none; padding:0 0 10px;">
+                  <div class="t">2023 Prizm Wembanyama #136 SILVER PSA 10 Spurs RC</div>
+                  <div class="meta"><span>PWCC</span> · <span>$1,150</span> · <span class="conf low">new</span></div>
+                </div>
+                <div class="btnrow">
+                  <span class="btn primary">Add to catalog</span>
+                  <span class="btn ghost">Ignore</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="foot">
+    <span>Card·Deck — working name. Local, single-user, personal.</span>
+    <span>Illustrative data · design v0 · see CARD_TRACKER_DESIGN.md §7 for what ships in v1</span>
+  </div>
+</div>
+
+<style>
+  @media (min-width: 780px) { .ingest-grid { grid-template-columns: 1fr 1fr !important; } }
+</style>
+
+<script>
+  (function () {
+    // series: monthly-ish daily-rolled values, illustrative
+    var series = {
+      portfolio: [15980,16110,16040,16330,16220,16680,16910,16740,17020,17390,17260,17610,17840,17720,18010,18190,18351,18742],
+      card:      [1010,1035,1022,1068,1090,1075,1120,1160,1142,1180,1205,1188,1215,1240,1198,1224,1180,1240]
+    };
+    function draw(el, data) {
+      var W = 600, H = 190, padL = 8, padR = 8, padT = 14, padB = 22;
+      var min = Math.min.apply(null, data), max = Math.max.apply(null, data);
+      var span = (max - min) || 1;
+      var n = data.length;
+      var x = function (i) { return padL + i * (W - padL - padR) / (n - 1); };
+      var y = function (v) { return padT + (1 - (v - min) / span) * (H - padT - padB); };
+      var up = data[n-1] >= data[0];
+      var line = 'var(--brass)';
+      var pts = data.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
+      var area = 'M' + x(0).toFixed(1) + ',' + (H - padB) + ' L' + pts.join(' L') + ' L' + x(n-1).toFixed(1) + ',' + (H - padB) + ' Z';
+      var poly = 'M' + pts.join(' L');
+      var gid = 'g' + Math.floor(y(min));
+      // gridlines
+      var grid = '';
+      for (var g = 0; g <= 3; g++) {
+        var gy = (padT + g * (H - padT - padB) / 3).toFixed(1);
+        grid += '<line x1="0" x2="'+W+'" y1="'+gy+'" y2="'+gy+'" stroke="var(--grid)" stroke-width="1"/>';
+      }
+      // x labels
+      var months = ['Feb','Mar','Apr','May','Jun','Jul'];
+      var xl = '';
+      for (var m = 0; m < months.length; m++) {
+        var xi = padL + m * (W - padL - padR) / (months.length - 1);
+        var anchor = m === 0 ? 'start' : (m === months.length - 1 ? 'end' : 'middle');
+        xl += '<text class="chart-axis" x="'+xi.toFixed(1)+'" y="'+(H-6)+'" text-anchor="'+anchor+'">'+months[m]+'</text>';
+      }
+      var lastX = x(n-1).toFixed(1), lastY = y(data[n-1]).toFixed(1);
+      var svg =
+        '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="price history chart">'
+        + '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'
+        + '<stop offset="0" stop-color="var(--brass)" stop-opacity="0.22"/>'
+        + '<stop offset="1" stop-color="var(--brass)" stop-opacity="0"/></linearGradient></defs>'
+        + grid
+        + '<path d="'+area+'" fill="url(#'+gid+')"/>'
+        + '<path d="'+poly+'" fill="none" stroke="'+line+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+        + '<circle cx="'+lastX+'" cy="'+lastY+'" r="3.5" fill="var(--brass)"/>'
+        + '<circle cx="'+lastX+'" cy="'+lastY+'" r="7" fill="var(--brass)" opacity="0.18"/>'
+        + xl
+        + '</svg>';
+      el.innerHTML = svg;
+    }
+    document.querySelectorAll('[data-chart]').forEach(function (el) {
+      draw(el, series[el.getAttribute('data-chart')]);
+    });
+  })();
+</script>
